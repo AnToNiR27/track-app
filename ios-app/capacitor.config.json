@@ -1,0 +1,9 @@
+{
+  "appId": "io.github.antonir27.trackapp",
+  "appName": "Track App",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#1f4d3a"
+  }
+}
