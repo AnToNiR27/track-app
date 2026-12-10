@@ -26,7 +26,7 @@ const DRINKS=[["Bier 0,5 l",500,5,42],["Bier 0,33 l",330,5,42],["Weizen 0,5 l",5
 ["Rotwein 0,2 l",200,13,85],["Weißwein 0,2 l",200,11.5,80],["Sekt 0,1 l",100,11,85],["Schnaps 2 cl",20,40,230],["Longdrink 0,3 l (4 cl + Cola/Energy)",300,5.3,67],["Cocktail 0,3 l",300,12,85]];
 
 const habits=()=>get("track.habits",{})||{};
-const cfg=()=>Object.assign({cigPack:9,cigPer:20,snusCan:7,snusPer:20},get("track.habits.cfg",{})||{});
+const cfg=()=>{const c=Object.assign({cigPack:9,cigPer:20,snusCan:3.99,snusPer:30},get("track.habits.cfg",{})||{});if(c.snusCan===7&&c.snusPer===20){c.snusCan=3.99;c.snusPer=30}return c};
 function setDay(d,patch){const H=habits();H[d]=Object.assign({},H[d]||{},patch);Object.keys(H[d]).forEach(k=>{if(H[d][k]===null)delete H[d][k]});put("track.habits",H);window.dispatchEvent(new CustomEvent("track:habits"))}
 
 /* ---------- Alkohol aus dem Tagebuch ---------- */
@@ -218,7 +218,7 @@ statCard.addEventListener("focusin",e=>{const i=e.target.closest(".hb-bars i");i
 statCard.addEventListener("mouseover",e=>{const i=e.target.closest(".hb-bars i");if(i)i.closest(".hb-chart").querySelector(".hb-tip").textContent=i.dataset.tip});
 card.addEventListener("change",e=>{
   const id=e.target.id;if(!["hbCp","hbCn","hbSp","hbSn"].includes(id))return;
-  const c=get("track.habits.cfg",{})||{};c.cigPack=num($("hbCp").value)||9;c.cigPer=num($("hbCn").value)||20;c.snusCan=num($("hbSp").value)||7;c.snusPer=num($("hbSn").value)||20;put("track.habits.cfg",c);render();
+  const c=get("track.habits.cfg",{})||{};c.cigPack=num($("hbCp").value)||9;c.cigPer=num($("hbCn").value)||20;c.snusCan=num($("hbSp").value)||3.99;c.snusPer=num($("hbSn").value)||30;put("track.habits.cfg",c);render();
 });
 window.addEventListener("track:view",e=>{if(e.detail==="diary")render()});
 window.addEventListener("storage",e=>{if(/^track\.(habits|entries)/.test(e.key||""))render()});
