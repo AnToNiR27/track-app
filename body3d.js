@@ -21,7 +21,7 @@ const css = `
 #v-body3d .b3-modes{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
 #v-body3d .b3-modes button{flex:1 1 auto;padding:8px 10px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
 #v-body3d .b3-modes button[aria-pressed=true]{background:var(--green);color:#fff;border-color:var(--green)}
-#v-body3d .b3-stage{position:relative;height:min(62vh,480px);border-radius:14px;overflow:hidden;background:radial-gradient(ellipse at 50% 35%,light-dark(#ffffff,#24372d),light-dark(#e6ebe2,#0d1611));touch-action:pan-y;cursor:grab}
+#v-body3d .b3-stage{position:relative;height:min(62vh,480px);border-radius:14px;overflow:hidden;background:radial-gradient(ellipse at 50% 35%,light-dark(#ffffff,#2a2530),light-dark(#ece7e3,#141217));touch-action:pan-y;cursor:grab}
 #v-body3d .b3-stage canvas{display:block;width:100%;height:100%}
 #v-body3d .b3-tags{position:absolute;inset:auto 0 10px 0;display:flex;justify-content:space-around;pointer-events:none}
 #v-body3d .b3-tags span{background:rgba(0,0,0,.55);color:#fff;border-radius:10px;padding:4px 10px;font-size:13px;text-align:center;line-height:1.3}
@@ -31,10 +31,10 @@ const css = `
 #v-body3d .b3-time input{width:100%;accent-color:var(--green)}
 #v-body3d .b3-time div{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
 #v-body3d .b3-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
-#v-body3d .b3-stats div{background:light-dark(#f1f3ee,#22322a);border-radius:12px;padding:8px 10px;font-size:13px;color:var(--mute)}
+#v-body3d .b3-stats div{background:light-dark(#f4f0ed,#2a2530);border-radius:12px;padding:8px 10px;font-size:13px;color:var(--mute)}
 #v-body3d .b3-stats b{display:block;color:var(--ink);font-size:16px}
 #v-body3d .b3-stats i{font-style:normal;font-size:13px}
-#v-body3d .b3-stats .good{color:#2f8a5c}#v-body3d .b3-stats .bad{color:var(--tom)}
+#v-body3d .b3-stats .good{color:var(--green)}#v-body3d .b3-stats .bad{color:var(--tom)}
 #v-body3d .b3-skin{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px;color:var(--mute)}
 #v-body3d .b3-skin button{width:28px;height:28px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0}
 #v-body3d .b3-skin button[aria-pressed=true]{border-color:var(--ink)}

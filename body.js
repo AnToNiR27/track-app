@@ -52,7 +52,7 @@ const css=`
 .chips button[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
 .chartbox{position:relative;margin-top:10px;touch-action:pan-y}
 .chartbox svg{display:block;width:100%;overflow:visible}
-.chartbox text{font:12px Figtree,system-ui,sans-serif;fill:var(--mute)}
+.chartbox text{font:12px Inter,system-ui,sans-serif;fill:var(--mute)}
 .ctip{position:absolute;top:0;pointer-events:none;background:var(--ink);color:var(--card);font-size:13px;border-radius:8px;padding:5px 9px;white-space:nowrap;transform:translateX(-50%)}
 .ctip b{font-size:15px}
 .chsum{font-size:14px;color:var(--mute);margin-top:6px}
