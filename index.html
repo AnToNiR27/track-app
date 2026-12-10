@@ -123,6 +123,20 @@ nav button[aria-current=true]{color:var(--wine);border-top-color:var(--wine);fon
 .tiles b{display:block;font:700 22px 'Source Serif 4',Georgia,sans-serif;color:var(--ink);white-space:nowrap}
 .move .meter{margin-top:10px;height:8px}.move .meter i{background:var(--green)}
 .move p{margin:8px 0 0;font-size:14px;color:var(--mute)}
+.side .sidetop{display:flex;flex-direction:column;gap:8px}.side h2{margin:0}
+#sideTabs{display:flex;gap:6px}#sideTabs button{min-height:34px;font-size:13.5px;border-radius:999px;padding:0 12px}#sideTabs button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.strip{display:flex;gap:8px;overflow-x:auto;margin:12px -4px 0;padding:2px 4px 4px;scroll-snap-type:x proximity;scrollbar-width:thin}
+.strip button{flex:none;scroll-snap-align:start;width:150px;min-height:64px;text-align:left;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:2px;padding:8px 12px;border-radius:12px;background:var(--soft);border-color:transparent}
+.strip button b{font-weight:600;font-size:14px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.strip button small{color:var(--mute);font-size:12.5px;white-space:nowrap}.strip button:hover{border-color:var(--blue)}
+.strip .add{font-size:12px;color:var(--wine);font-weight:600}
+.strip p{margin:0;color:var(--mute);font-size:14px}
+.undo{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;font-size:14px;background:var(--soft);border-radius:10px;padding:6px 6px 6px 12px}.undo button{min-height:36px;font-size:14px}
+#v-diary:not([hidden]){display:flex;flex-direction:column}#v-diary>#diaryCard{order:-2}#v-diary>.side{order:-1}
+@media(min-width:900px){.wrap:has(#v-diary:not([hidden])){max-width:1100px}
+#v-diary:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) 300px;column-gap:14px;align-items:start}
+#v-diary>*{grid-column:1}#v-diary>.side{grid-column:2;grid-row:1/span 8;position:sticky;top:12px}
+.side .strip{flex-direction:column;overflow:visible;max-height:none}.side .strip button{width:100%}}
 details{margin-top:12px;font-size:14px;color:var(--mute)}
 </style>
 </head>
@@ -221,7 +235,12 @@ details{margin-top:12px;font-size:14px;color:var(--mute)}
 
 <!-- DIARY -->
 <section id="v-diary" hidden>
-  <div class="card">
+  <aside class="card side" aria-label="Schnell hinzufügen">
+    <div class="sidetop"><h2>Schnell hinzufügen</h2><div id="sideTabs"><button data-t="recent" aria-pressed="true">Gegessen</button><button data-t="rec" aria-pressed="false">Gerichte</button><button data-t="fav" aria-pressed="false">Favoriten</button></div></div>
+    <div class="strip" id="strip"></div>
+    <div class="undo" id="undo" hidden><span id="undoT"></span><button id="undoBtn">Rückgängig</button></div>
+  </aside>
+  <div class="card" id="diaryCard">
     <h2>Tagebuch</h2>
     <div class="daybar"><button id="prev" aria-label="Vorheriger Tag">‹</button><input type="date" id="day"><button id="next" aria-label="Nächster Tag">›</button></div>
     <div class="total"><span id="dayLabel">Heute</span><b id="dayK">0 kcal</b></div>
@@ -321,8 +340,8 @@ details{margin-top:12px;font-size:14px;color:var(--mute)}
   <button data-v="need">Mein Bedarf</button>
 </nav>
 
-<script src="vendor/zxing-library.min.js?v=1210b"></script>
-<script src="fastfood.js?v=1210b"></script>
+<script src="vendor/zxing-library.min.js?v=1210c"></script>
+<script src="fastfood.js?v=1210c"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -755,14 +774,32 @@ $("rSave").onclick=()=>{
   qtab="rec";renderQuick();fill({...r,grams:portion||total,portion,pack:total,src:"Rezept"});msg("Gericht gespeichert. Du findest es unter „Gerichte“.");$("form").scrollIntoView({behavior:"smooth",block:"start"});
 };
 $("save").addEventListener("click",()=>setTimeout(renderQuick));
+/* ---------- Tagebuch: Leiste „Schnell hinzufügen“ ---------- */
+let stab="recent",slist=[],lastAdd=null;
+function renderStrip(){
+  document.querySelectorAll("#sideTabs button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t===stab));
+  slist=stab==="recent"?recents():stab==="fav"?favs:recipes.map(r=>({name:r.name,kcal:r.kcal,p:r.p,c:r.c,f:r.f,grams:r.portion||r.total,src:"Gericht"}));
+  const empty={recent:"Was du schon gegessen hast, erscheint hier.",rec:"Noch keine Gerichte. Leg sie unter Scannen → „Eigenes Gericht“ an.",fav:"Noch keine Favoriten."}[stab];
+  $("strip").innerHTML=slist.length?slist.map((x,i)=>`<button data-i="${i}" title="Zum Tag hinzufügen"><b>${esc(x.name)}</b><small>${esc(fmt(x.grams||100))} g · ${esc(int(num(x.kcal)*(x.grams||100)/100))} kcal</small><span class="add">+ hinzufügen</span></button>`).join(""):`<p>${empty}</p>`;
+}
+$("sideTabs").onclick=e=>{const b=e.target.closest("button");if(b){stab=b.dataset.t;renderStrip()}};
+$("strip").onclick=e=>{
+  const b=e.target.closest("button[data-i]");if(!b)return;const o=slist[+b.dataset.i],g=num(o.grams)||100,now=Date.now(),d=$("day").value||today();
+  const en={id:"e"+now.toString(36)+Math.random().toString(36).slice(2,6),name:o.name,grams:g,kcal100:num(o.kcal),p100:num(o.p),c100:num(o.c),f100:num(o.f),kcal:Math.round(num(o.kcal)*g/100),date:d,time:d===today()?nowT():"12:00",meal:guessMeal(),source:o.src||"Schnell",createdAt:now,updatedAt:now};
+  entries.push(en);save();render();renderQuick();lastAdd=en.id;
+  $("undo").hidden=false;$("undoT").textContent=o.name+" hinzugefügt ("+int(en.kcal)+" kcal). Antippen zum Ändern.";
+  clearTimeout(renderStrip.t);renderStrip.t=setTimeout(()=>$("undo").hidden=true,6000);
+};
+$("undoBtn").onclick=()=>{if(!lastAdd)return;entries=entries.filter(x=>x.id!==lastAdd);save();render();renderQuick();renderStrip();lastAdd=null;$("undo").hidden=true};
+window.addEventListener("track:view",e=>{if(e.detail==="diary")renderStrip()});
 
-$("day").value=today();resetForm();need();healthHash();renderQuick();setDish(dish,true);$("ver").textContent="Version 10.12.2026 b";
+$("day").value=today();resetForm();need();healthHash();renderQuick();setDish(dish,true);renderStrip();$("ver").textContent="Version 10.12.2026 c";
 }
 </script>
-<script src="body.js?v=1210b"></script>
-<script src="habits.js?v=1210b"></script>
-<script src="coach.js?v=1210b"></script>
-<script src="askclaude.js?v=1210b"></script>
-<script src="body3d.js?v=1210b"></script>
+<script src="body.js?v=1210c"></script>
+<script src="habits.js?v=1210c"></script>
+<script src="coach.js?v=1210c"></script>
+<script src="askclaude.js?v=1210c"></script>
+<script src="body3d.js?v=1210c"></script>
 </body>
 </html>
