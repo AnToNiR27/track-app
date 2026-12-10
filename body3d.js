@@ -248,9 +248,8 @@ function init() {
   $("b3Load").hidden = true;
   scene = new THREE.Scene();
   camera = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x445544, 1.6));
-  const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(1.5, 2.5, 2.5); scene.add(key);
-  const rim = new THREE.DirectionalLight(0xbfe3ff, 1.4); rim.position.set(-2, 1.5, -2); scene.add(rim);
+  scene.add(new THREE.AmbientLight(0xffffff, .9));
+  const key = new THREE.DirectionalLight(0xffffff, 2.4); key.position.set(1.2, 2.2, 3); scene.add(key);
   const floor = new THREE.Mesh(new THREE.CircleGeometry(1.6, 48), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .08 }));
   floor.rotation.x = -Math.PI / 2; scene.add(floor);
   root = new THREE.Group(); scene.add(root);
@@ -324,7 +323,7 @@ async function loadModel() {
 const tri = v => [v < .5 ? 1 - 2 * v : 0, v < .5 ? 2 * v : 2 - 2 * v, v > .5 ? 2 * v - 1 : 0];
 const MU = ["minmuscle", "averagemuscle", "maxmuscle"], WE = ["minweight", "averageweight", "maxweight"];
 function weights(q) {
-  const w = [], add = (n, x) => { if (x > 1e-4 && MODEL.T[n]) w.push([MODEL.T[n], x]); };
+  const w = [], add = (n, x) => { if (Math.abs(x) > 1e-4 && MODEL.T[n]) w.push([MODEL.T[n], x]); };
   const G = [["male", q.g], ["female", 1 - q.g]], mw = tri(q.U), ww = tri(q.W);
   G.forEach(([g, gw]) => {
     ["african", "asian", "caucasian"].forEach(r => add(`race-${r}-${g}`, gw / 3));
@@ -332,7 +331,7 @@ function weights(q) {
     WE.forEach((x, j) => { add(`h-${g}-${x}-minheight`, gw * ww[j] * Math.max(0, 1 - 2 * q.Hh)); add(`h-${g}-${x}-maxheight`, gw * ww[j] * Math.max(0, 2 * q.Hh - 1)); });
   });
   MU.forEach((m, i) => WE.forEach((x, j) => { const f = (1 - q.g) * mw[i] * ww[j]; add(`b-${m}-${x}-mincup`, f * Math.max(0, 1 - 2 * q.cup)); add(`b-${m}-${x}-maxcup`, f * Math.max(0, 2 * q.cup - 1)); }));
-  for (const k in q.d) { const v = clamp(q.d[k], -1, 1); if (v > 0) add(k + "-incr", v); else if (v < 0) add(k + "-decr", -v); }
+  for (const k in q.d) { const v = clamp(q.d[k], -1.8, 1.8); if (v > 0) add(k + "-incr", v); else if (v < 0) add(k + "-decr", -v); }
   return w;
 }
 
@@ -370,7 +369,10 @@ function morphParams(p) {
   d.waist += ob * .8; d.torsod = ob * .6; d.torsow = ob * .3; d.hips += ob * .3;
   d.armfat = ob * .7; d.legfat = ob * .6; d.forefat = ob * .4; d.calffat = ob * .3; d.belly += ob * .3;
   d.dneck += m ? clamp((p.bf - 30) / 15, 0, .7) : clamp((p.bf - 38) / 15, 0, .6);
-  return { g: m ? 1 : 0, U, W, Hh, cup: clamp(.5 + (p.bf - 27) / 28 + A("bust") * .5, 0, 1), d };
+  // Comic-Stil: Unterschiede bewusst übertreiben, damit Fortschritt deutlich sichtbar ist
+  const EX = 1.7;
+  for (const k in d) d[k] *= EX;
+  return { g: m ? 1 : 0, U: .5 + (U - .5) * 1.6, W: clamp(.5 + (W - .5) * EX, -.35, 1.6), Hh, cup: clamp(.5 + ((p.bf - 27) / 28) * 1.5 + A("bust") * .5, -.2, 1.3), d };
 }
 
 function blend(q, out) {
@@ -383,6 +385,13 @@ function blend(q, out) {
 }
 
 const POOL = [];
+let RAMP = null;
+function toonRamp() {
+  if (RAMP) return RAMP;
+  RAMP = new THREE.DataTexture(new Uint8Array([95, 95, 95, 255, 175, 175, 175, 255, 255, 255, 255, 255]), 3, 1, THREE.RGBAFormat);
+  RAMP.minFilter = RAMP.magFilter = THREE.NearestFilter; RAMP.needsUpdate = true;
+  return RAMP;
+}
 function restAttr() {
   const M = MODEL;
   if (M.rest) return M.rest;
@@ -401,31 +410,53 @@ function figure(i) {
   g.addGroup(gr.body[0], gr.body[1], 0);
   g.addGroup(gr["helper-l-eye"][0], gr["helper-l-eye"][1] + gr["helper-r-eye"][1], 1);
   const U = { uCloth: { value: new T.Color() }, uHair: { value: new T.Color(0x2a211b) }, uTop: { value: 0 }, uHairOn: { value: 1 } };
-  const skinM = new T.MeshPhysicalMaterial({ roughness: .55, sheen: .35, sheenRoughness: .8, sheenColor: new T.Color(0xffd8c8) });
+  U.uAbs = { value: 0 }; U.uPec = { value: 0 };
+  const skinM = new T.MeshToonMaterial({ gradientMap: toonRamp() });
   // Kleidung und Haare werden im Shader aus der Ruhepose-Position gefärbt: saubere Kanten, die sich mit dem Körper mitverformen
   skinM.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = "attribute vec3 rest;\nvarying vec3 vRest;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvRest = rest;");
-    sh.fragmentShader = "uniform vec3 uCloth;uniform vec3 uHair;uniform float uTop;uniform float uHairOn;\nvarying vec3 vRest;\n" + sh.fragmentShader.replace("#include <color_fragment>", `#include <color_fragment>
+    sh.fragmentShader = "uniform vec3 uCloth;uniform vec3 uHair;uniform float uTop;uniform float uHairOn;uniform float uAbs;uniform float uPec;\nvarying vec3 vRest;\n" + sh.fragmentShader.replace("#include <color_fragment>", `#include <color_fragment>
       float y = vRest.x, ax = vRest.y, z = vRest.z;
       float shorts = step(.392, y) * step(y, .553 + .004 * ax) * step(ax, 2.3);
       float top = uTop * step(.668, y) * step(y, .732) * step(ax, 1.75);
       float hair = uHairOn * step(.905, y) * step(z, (y - .905) * 30. - .25);
       diffuseColor.rgb = mix(diffuseColor.rgb, uCloth, max(shorts, top));
-      diffuseColor.rgb = mix(diffuseColor.rgb, uHair, hair);`);
+      diffuseColor.rgb = mix(diffuseColor.rgb, uHair, hair);
+      // Comic-Linien: Sixpack und Brustmuskeln, Stärke je nach Körperfett und Muskeln
+      float front = smoothstep(.8, 1.1, z);
+      float absBox = step(.575, y) * step(y, .683) * step(ax, .62);
+      float lw = .0042, yc = y - .012 * ax * ax;
+      float hl = 1. - step(lw, min(min(abs(yc - .608), abs(yc - .638)), abs(yc - .666)));
+      float vl = 1. - step(.026, ax);
+      float side = (1. - step(.022, abs(ax - .56 - (y - .63) * 1.5))) * step(.59, y) * step(y, .675);
+      float absL = absBox * max(max(hl * step(ax, .5), vl), side) * front * uAbs;
+      float pecY = .697 + .018 * ax * ax;
+      float pecL = (1. - step(.0055, abs(y - pecY))) * step(.08, ax) * step(ax, 1.25) * front * uPec;
+      float stern = (1. - step(.03, ax)) * step(.70, y) * step(y, .755) * front * uPec;
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.36, .2, .13), .75 * clamp(max(max(absL, pecL), stern), 0., 1.) * (1. - max(shorts, top)));`);
   };
-  const eyeM = new T.MeshStandardMaterial({ vertexColors: true, roughness: .15 });
+  const eyeM = new T.MeshToonMaterial({ vertexColors: true, gradientMap: toonRamp() });
   const mesh = new T.Mesh(g, [skinM, eyeM]);
-  const grp = new T.Group(); grp.add(mesh);
-  return POOL[i] = { grp, mesh, g, skinM, U };
+  // Comic-Umriss: Rückseite leicht nach außen geschoben, schwarz
+  const lineM = new T.MeshBasicMaterial({ color: 0x1a1410, side: T.BackSide });
+  lineM.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\ntransformed += normalize(normal) * .07;"); };
+  const hideM = new T.MeshBasicMaterial({ visible: false });
+  const line = new T.Mesh(g, [lineM, hideM]);
+  const grp = new T.Group(); grp.add(mesh); grp.add(line);
+  POOL[i] = { grp, mesh, line, g, skinM, U };
+  return POOL[i];
 }
 
 function paint(F, p) {
   const M = MODEL, col = F.g.attributes.color.array, P = F.g.attributes.position.array;
   F.skinM.color.set(SKINS[skin] || SKINS[1]);
-  F.U.uCloth.value.set(p.m ? 0x1f4d3a : 0x2f3d5a);
+  F.U.uCloth.value.set(p.m ? 0x2f8f5f : 0xd2496e);
   F.U.uTop.value = p.m ? 0 : 1;
   F.U.uHairOn.value = showHair ? 1 : 0;
+  const lean = clamp(((p.m ? 17 : 24) - p.bf) / 8, 0, 1), fx = p.fx || {};
+  F.U.uAbs.value = clamp(lean * (.7 + .5 * clamp((p.ffmi - (p.m ? 18 : 15)) / 5, 0, 1)) + (fx.belly ? -fx.belly * .8 : 0) * lean, 0, 1);
+  F.U.uPec.value = p.m ? clamp((p.ffmi - 19) / 4 + (fx.pecs || 0) * .5 + (+adj.pecs || 0) * .4, 0, 1) * clamp((28 - p.bf) / 10, 0, 1) : 0;
   // Augen: vorderste Punkte dunkel (Iris), Rest weiß
   let ezMax = -1e9; M.eye.forEach(i => { ezMax = Math.max(ezMax, P[i * 3 + 2]); });
   M.eye.forEach(i => { const c = P[i * 3 + 2] > ezMax - .09 ? [.23, .16, .11] : [.95, .94, .92]; col.set(c, i * 3); });
@@ -442,6 +473,7 @@ function update(F, p) {
   paint(F, p);
   const k = p.h / (maxY - minY);
   F.mesh.scale.setScalar(k); F.mesh.position.y = -minY * k;
+  F.line.scale.setScalar(k); F.line.position.y = -minY * k;
 }
 
 /* ---------- Darstellung ---------- */
