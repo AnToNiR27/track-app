@@ -1,4 +1,4 @@
-// Track App – Navigation: Seitenleiste links ab 900 px, Leiste unten auf dem Handy, Symbole für jeden Bereich.
+// DayTrag – Navigation: Seitenleiste links ab 900 px, Leiste unten auf dem Handy, Symbole für jeden Bereich.
 (function(){
 "use strict";
 const I={
@@ -32,7 +32,7 @@ nav .brand,nav .navfoot{display:none}nav .ls{display:none}@media(max-width:899px
  .top{display:none}.wrap{padding-top:28px}nav{border-top:4px solid var(--wine)}
 }`;document.head.appendChild(css);
 const nav=document.querySelector("nav");if(!nav)return;
-if(!nav.querySelector(".brand")){const b=document.createElement("div");b.className="brand";b.innerHTML="Track App<small>Essen, Training, Fortschritt</small>";nav.prepend(b)}
+if(!nav.querySelector(".brand")){const b=document.createElement("div");b.className="brand";b.innerHTML="DayTrag<small>Essen, Training, Fortschritt</small>";nav.prepend(b)}
 function more(){if(nav.querySelector('[data-v=more]'))return;const b=document.createElement("button");b.dataset.v="more";b.textContent="Mehr";b.onclick=()=>window.TrackApp&&TrackApp.view("more");nav.appendChild(b)}
 function foot(){let f=nav.querySelector(".navfoot");if(!f){f=document.createElement("div");f.className="navfoot";f.textContent="Kostenlos. Deine Daten bleiben auf deinem Gerät."}nav.appendChild(f)}
 function deco(){nav.querySelectorAll("button[data-v]").forEach(b=>{if(b.querySelector("svg"))return;const p=I[b.dataset.v];if(!p)return;const t=b.textContent.trim();const S={"Mein Bedarf":"Bedarf"},c=t.replace(/[&<>]/g,"");b.innerHTML=svg(p)+(S[c]?"<span class=\"lf\">"+c+"</span><span class=\"ls\">"+S[c]+"</span>":"<span>"+c+"</span>")});const m=nav.querySelector('[data-v=more]'),f=nav.querySelector(".navfoot");if(m&&f&&m.nextSibling!==f)nav.insertBefore(m,f)}

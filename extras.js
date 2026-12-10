@@ -1,4 +1,4 @@
-// Track App – Extras: Einrichtungs-Assistent, Wasser, Datensicherung, Erinnerungen (Kalender), Datenschutz/Impressum.
+// DayTrag – Extras: Einrichtungs-Assistent, Wasser, Datensicherung, Erinnerungen (Kalender), Datenschutz/Impressum.
 // Daten: "track.water" = {"YYYY-MM-DD": ml}, "track.onboarded" = 1, "track.reminders" = {...}. Automatische Sicherungen: "trackbak.YYYY-MM-DD".
 (function(){
 "use strict";
@@ -51,6 +51,9 @@ sec.innerHTML=`
 </div>
 <div class="card"><h2>Mit anderen Geräten abgleichen</h2><p class="hint" style="margin-top:0">Ein automatischer Abgleich zwischen Handy und Computer braucht ein Benutzerkonto auf einem Server. Das kommt kostenlos mit der iPhone-App (über deine iCloud). Bis dahin: Sicherung als Datei speichern und auf dem anderen Gerät laden.</p></div>
 <details class="card" id="privacy"><summary><h2>Datenschutz</h2></summary><div class="legal" id="privText"></div></details>
+<details class="card" id="install"><summary><h2>App installieren</h2></summary><div class="legal" id="instText"></div></details>
+<details class="card" id="healthNote"><summary><h2>Gesundheitshinweis</h2></summary><div class="legal" id="hnText"></div></details>
+<details class="card" id="terms"><summary><h2>Nutzungsbedingungen</h2></summary><div class="legal" id="tosText"></div></details>
 <details class="card" id="imprint"><summary><h2>Impressum</h2></summary><div class="legal" id="impText"></div></details>
 <p class="hint" id="moreVer"></p>`;
 document.querySelector("main.wrap").appendChild(sec);
@@ -106,22 +109,22 @@ $("remList").addEventListener("click",e=>{const b=e.target.closest("[data-d]");i
 function ics(){
   const now=new Date(),stamp=now.toISOString().replace(/[-:]/g,"").replace(/\.\d+/,""),d0=ds(now).replace(/-/g,""),url=location.origin+location.pathname;
   const ev=(id,title,time,rule,desc)=>["BEGIN:VEVENT","UID:track-"+id+"-"+d0+"@track-app","DTSTAMP:"+stamp,"DTSTART:"+d0+"T"+time.replace(":","")+"00","DURATION:PT10M","RRULE:"+rule,"SUMMARY:"+title,"DESCRIPTION:"+desc+"\\n"+url,"URL:"+url,"BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:"+title,"TRIGGER:PT0M","END:VALARM","END:VEVENT"];
-  let L=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Track App//DE","CALSCALE:GREGORIAN","X-WR-CALNAME:Track App"];
-  if(REM.weigh.on)L=L.concat(ev("weigh","Track App: Wiegen",REM.weigh.t,"FREQ=DAILY","Morgens nach dem Klo, vor dem Frühstück wiegen und eintragen."));
-  if(REM.water.on)["10:00","13:00","16:00"].forEach((t,i)=>L=L.concat(ev("water"+i,"Track App: Ein Glas Wasser",t,"FREQ=DAILY","Trink ein Glas Wasser und tipp in der App auf +.")));
-  if(REM.train.on&&REM.train.d.length)L=L.concat(ev("train","Track App: Training",REM.train.t,"FREQ=WEEKLY;BYDAY="+REM.train.d.map(i=>DAYN[i]).join(","),"Zeit fürs Training. Den Plan findest du im Coach."));
-  if(REM.log.on)L=L.concat(ev("log","Track App: Essen eintragen",REM.log.t,"FREQ=DAILY","Hast du alles eingetragen, was du heute gegessen hast?"));
+  let L=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//DayTrag//DE","CALSCALE:GREGORIAN","X-WR-CALNAME:DayTrag"];
+  if(REM.weigh.on)L=L.concat(ev("weigh","DayTrag: Wiegen",REM.weigh.t,"FREQ=DAILY","Morgens nach dem Klo, vor dem Frühstück wiegen und eintragen."));
+  if(REM.water.on)["10:00","13:00","16:00"].forEach((t,i)=>L=L.concat(ev("water"+i,"DayTrag: Ein Glas Wasser",t,"FREQ=DAILY","Trink ein Glas Wasser und tipp in der App auf +.")));
+  if(REM.train.on&&REM.train.d.length)L=L.concat(ev("train","DayTrag: Training",REM.train.t,"FREQ=WEEKLY;BYDAY="+REM.train.d.map(i=>DAYN[i]).join(","),"Zeit fürs Training. Den Plan findest du im Coach."));
+  if(REM.log.on)L=L.concat(ev("log","DayTrag: Essen eintragen",REM.log.t,"FREQ=DAILY","Hast du alles eingetragen, was du heute gegessen hast?"));
   L.push("END:VCALENDAR");return L.join("\r\n");
 }
 $("remIcs").onclick=()=>{
   if(!RL.some(([k])=>REM[k].on)){$("remMsg").textContent="Wähle mindestens eine Erinnerung.";return}
-  const blob=new Blob([ics()],{type:"text/calendar"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="track-app-erinnerungen.ics";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
+  const blob=new Blob([ics()],{type:"text/calendar"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="daytrag-erinnerungen.ics";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
   $("remMsg").textContent="Am iPhone: Datei öffnen und „Alle hinzufügen“ tippen. Ändern oder löschen kannst du sie später in der Kalender-App.";
 };
 
 /* ---------- Datenschutz und Impressum ---------- */
 $("privText").innerHTML=`
-<p><b>Kurz gesagt:</b> Die Track App hat keine Benutzerkonten und keinen eigenen Server. Alles, was du einträgst, bleibt auf deinem Gerät im Speicher deines Browsers. Wir sehen deine Daten nicht.</p>
+<p><b>Kurz gesagt:</b> DayTrag hat keine Benutzerkonten und keinen eigenen Server. Alles, was du einträgst, bleibt auf deinem Gerät im Speicher deines Browsers. Wir sehen deine Daten nicht.</p>
 <h3>1. Verantwortlich</h3><p>Siehe Impressum.</p>
 <h3>2. Welche Daten die App speichert</h3><p>Auf deinem Gerät (im Browser-Speicher „localStorage“): Tagebuch-Einträge, Profil (Alter, Geschlecht, Größe, Gewicht, Ziel), Körperdaten, Schritte und Sport, Wasser, Gewohnheiten (Alkohol, Rauchen, Schlaf), Stimmung und Zyklus, eigene Produkte, Gerichte und Favoriten sowie Einstellungen. Darunter sind Gesundheitsdaten. Sie verlassen dein Gerät nicht, außer du speicherst selbst eine Sicherung als Datei oder nutzt „Claude fragen“. Du kannst alles löschen, indem du die Website-Daten in deinem Browser löschst.</p>
 <h3>3. Hosting</h3><p>Die App wird über GitHub Pages (GitHub Inc., USA) ausgeliefert. Beim Aufruf verarbeitet GitHub technisch nötige Daten wie deine IP-Adresse und Browser-Angaben in Server-Protokollen. Rechtsgrundlage ist unser berechtigtes Interesse an einer sicheren Bereitstellung (Art. 6 Abs. 1 lit. f DSGVO). Mehr: <a href="https://docs.github.com/de/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">Datenschutzerklärung von GitHub</a>.</p>
@@ -129,8 +132,30 @@ $("privText").innerHTML=`
 <h3>5. Kamera und Fotos</h3><p>Kamera und Fotos werden nur auf deinem Gerät ausgewertet (Barcode lesen, Essensfoto anzeigen, Laborberichte lesen). Nichts wird hochgeladen. Blutwerte und Gesundheitseinträge (z. B. Krankheit, Schmerzen) bleiben ebenfalls nur auf deinem Gerät; Fotos von Laborberichten werden mit einer Texterkennung direkt auf dem Gerät gelesen. Nur wenn du selbst „Claude schätzen lassen“ wählst, teilst du das Foto über das Teilen-Menü deines Handys an die App, die du auswählst.</p>
 <h3>6. Claude fragen</h3><p>Wenn du auf „Claude fragen“ oder „Claude schätzen lassen“ tippst, öffnet die App claude.ai bzw. die Claude-App (Anthropic). Dabei wird eine Zusammenfassung deiner Daten bzw. deine Frage übergeben, die du vorher unter „Was wird gesendet?“ ansehen kannst. Dafür gilt die <a href="https://www.anthropic.com/legal/privacy" target="_blank" rel="noopener">Datenschutzerklärung von Anthropic</a>. Das passiert nur, wenn du es selbst auslöst.</p>
 <h3>7. Schriften und Bibliotheken</h3><p>Schriften und Programm-Bibliotheken liegen auf demselben Server wie die App. Es gibt keine Verbindung zu Google Fonts, keine Werbung, keine Analyse- oder Tracking-Dienste und keine Cookies.</p>
-<h3>8. Deine Rechte</h3><p>Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch sowie das Recht, dich bei einer Datenschutz-Aufsichtsbehörde zu beschweren. Da wir deine App-Daten nicht speichern, kannst du die meisten Rechte direkt selbst in der App bzw. in deinem Browser ausüben.</p>
+<h3>8. Speicher auf deinem Gerät, kein Cookie-Banner</h3><p>Die App speichert deine Einträge im Browser-Speicher deines Geräts, weil sie sonst nicht funktionieren würde. Das ist technisch unbedingt erforderlich (§ 25 Abs. 2 Nr. 2 TDDDG). Deshalb fragt die App nicht nach einer Einwilligung. Es werden keine Cookies gesetzt und nichts zu Werbe- oder Analysezwecken gespeichert.</p>
+<h3>9. Gesundheitsdaten</h3><p>Angaben wie Gewicht, Körperfett, Blutwerte, Krankheit, Zyklus oder Stimmung sind besonders geschützte Gesundheitsdaten (Art. 9 DSGVO). Sie werden ausschließlich auf deinem Gerät verarbeitet und nie an uns übertragen. Du entscheidest selbst, ob du sie einträgst, und kannst sie jederzeit löschen.</p>
+<h3>10. Apple Health (nur iPhone-App)</h3><p>In der iPhone-App kann DayTrag mit deiner Erlaubnis Schritte, aktive Kalorien, Strecke und Workouts aus Apple Health lesen. Die Daten bleiben auf deinem iPhone. Die Erlaubnis kannst du jederzeit in der Health-App unter Profil, Apps, DayTrag widerrufen.</p>
+<h3>11. Kinder</h3><p>DayTrag richtet sich an Menschen ab 16 Jahren. Jüngere nutzen die App bitte nur zusammen mit ihren Eltern.</p>
+<h3>12. Deine Rechte</h3><p>Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch sowie das Recht, dich bei einer Datenschutz-Aufsichtsbehörde zu beschweren. Da wir deine App-Daten nicht speichern, kannst du die meisten Rechte direkt selbst in der App bzw. in deinem Browser ausüben.</p>
 <p class="hint">Stand: Dezember 2026</p>`;
+$("hnText").innerHTML=`<p><b>DayTrag ist kein Medizinprodukt und ersetzt keine ärztliche Beratung.</b> Alle Werte (Kalorienbedarf, Körperfett, Wasser, Blutwert-Hinweise, Coach-Tipps, Foto-Schätzungen) sind Schätzungen auf Basis allgemeiner Formeln und Studien. Sie können für dich falsch sein.</p>
+<ul><li>Sprich mit deiner Ärztin oder deinem Arzt, bevor du stark abnimmst, eine Diät beginnst oder neu mit Sport anfängst, besonders bei Vorerkrankungen, in der Schwangerschaft oder Stillzeit, bei Diabetes oder Herzproblemen.</li>
+<li>Iss nicht dauerhaft unter etwa 1.200 kcal (Frauen) bzw. 1.500 kcal (Männer) am Tag, außer unter ärztlicher Begleitung.</li>
+<li>Wenn du merkst, dass Essen, Kalorienzählen oder Wiegen dich belastet, hol dir Hilfe, zum Beispiel bei der <a href="https://essstoerungen.bioeg.de" target="_blank" rel="noopener">Beratung zu Essstörungen des Bundesinstituts für Öffentliche Gesundheit</a>.</li>
+<li>Bei Brustschmerzen, Atemnot, Ohnmacht oder anderen Notfällen: sofort 112 anrufen.</li></ul>`;
+$("tosText").innerHTML=`<p>DayTrag ist kostenlos und ohne Konto nutzbar. Mit der Nutzung akzeptierst du diese Bedingungen.</p>
+<h3>1. Leistung</h3><p>Die App hilft dir, Essen, Gewicht, Bewegung und Gewohnheiten festzuhalten. Es gibt keinen Anspruch darauf, dass die App jederzeit verfügbar ist oder bestimmte Funktionen behält. Funktionen können sich ändern oder wegfallen.</p>
+<h3>2. Produktdaten</h3><p>Nährwerte kommen von Open Food Facts (freie Datenbank, Lizenz ODbL) oder sind Schätzungen. Sie können fehlerhaft oder veraltet sein. Prüfe im Zweifel die Angaben auf der Verpackung.</p>
+<h3>3. Deine Daten</h3><p>Deine Daten liegen nur auf deinem Gerät. Für Sicherungen bist du selbst verantwortlich (unter „Mehr“ kannst du eine Sicherungsdatei speichern). Wenn du den Browser-Speicher löschst oder das Gerät verlierst, sind die Daten ohne Sicherung weg.</p>
+<h3>4. Haftung</h3><p>Die App ist keine medizinische Beratung (siehe Gesundheitshinweis). Wir haften unbeschränkt bei Vorsatz und grober Fahrlässigkeit sowie bei Verletzung von Leben, Körper oder Gesundheit. Im Übrigen ist die Haftung für eine kostenlose Leistung auf Vorsatz und grobe Fahrlässigkeit beschränkt (§§ 521, 599 BGB entsprechend).</p>
+<h3>5. Faire Nutzung</h3><p>Du darfst die App nicht so nutzen, dass Server von Dritten (z. B. Open Food Facts) überlastet werden, etwa durch automatisierte Massenabfragen.</p>
+<h3>6. Recht</h3><p>Es gilt deutsches Recht. Zwingende Verbraucherschutzvorschriften deines Wohnsitzlandes bleiben unberührt.</p>
+<p class="hint">Stand: Dezember 2026</p>`;
+$("instText").innerHTML=`<p>DayTrag läuft im Browser auf jedem Handy und Computer. Als App auf dem Startbildschirm startet sie schneller, im Vollbild, und Safari löscht deine Daten nicht nach längerer Pause.</p>
+<h3>iPhone und iPad (Safari)</h3><ol><li>Seite in Safari öffnen.</li><li>Unten auf das Teilen-Symbol tippen (Quadrat mit Pfeil nach oben).</li><li>„Zum Home-Bildschirm“ wählen und „Hinzufügen“ tippen.</li></ol>
+<h3>Android (Chrome)</h3><ol><li>Seite in Chrome öffnen.</li><li>Oben rechts auf die drei Punkte tippen.</li><li>„App installieren“ oder „Zum Startbildschirm hinzufügen“ wählen.</li></ol>
+<h3>Computer (Chrome oder Edge)</h3><ol><li>In der Adressleiste rechts auf das Installieren-Symbol klicken.</li><li>„Installieren“ bestätigen.</li></ol>
+<p>Link zum Teilen: <a href="https://antonir27.github.io/track-app/">antonir27.github.io/track-app</a></p>`;
 const IMP=get("track.imprint",null)||window.TRACK_IMPRINT||null;
 $("impText").innerHTML=IMP?`<p>Angaben gemäß § 5 DDG</p><p>${esc(IMP.name)}<br>${esc(IMP.street)}<br>${esc(IMP.city)}</p><p>E-Mail: ${esc(IMP.mail)}</p>`:`<p>Die Angaben werden gerade ergänzt.</p>`;
 $("moreVer").textContent=($("ver")&&$("ver").textContent)||"";
@@ -169,7 +194,7 @@ function obShow(){
   ${S.f.map(([k,l,opts,type,ph])=>opts?`${l?`<label style="margin-top:12px">${esc(l)}</label>`:""}<div class="opt" data-k="${k}">${opts.map(o=>`<button data-v="${esc(o[0])}" aria-pressed="${String(ans[k])===o[0]}"><b>${esc(o[1])}</b>${o[2]?`<small>${esc(o[2])}</small>`:""}</button>`).join("")}</div>`
      :`<label for="ob_${k}" style="margin-top:12px">${esc(l)}</label><input id="ob_${k}" data-k="${k}" type="number" inputmode="decimal" placeholder="${esc(ph)}" value="${esc(ans[k]??"")}">`).join("")}
   <div class="msg err" id="obErr"></div>
-  <div class="nav2">${st?`<button id="obBack">Zurück</button>`:`<button id="obSkip">Später</button>`}<button class="pri" id="obNext">${st===STEPS.length-1?"Fertig":"Weiter"}</button></div></div>`;
+  <div class="nav2">${st?`<button id="obBack">Zurück</button>`:`<button id="obSkip">Später</button>`}<button class="pri" id="obNext">${st===STEPS.length-1?"Fertig":"Weiter"}</button></div>${st===0?`<p style="font-size:12.5px;color:var(--mute);margin:16px 0 0;line-height:1.5">Mit der Nutzung akzeptierst du die Nutzungsbedingungen und den Datenschutz (unter „Mehr“). DayTrag gibt Schätzungen und ersetzt keine ärztliche Beratung.</p>`:""}</div>`;
   ov.querySelectorAll(".opt").forEach(g=>g.onclick=e=>{const b=e.target.closest("button");if(!b)return;ans[g.dataset.k]=b.dataset.v;g.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b))});
   ov.querySelectorAll("input[data-k]").forEach(i=>i.oninput=()=>ans[i.dataset.k]=i.value);
   const f=ov.querySelector("input[data-k]");if(f&&!f.value)setTimeout(()=>f.focus(),100);

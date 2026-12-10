@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Track App</title>
+<title>DayTrag</title>
 <meta name="theme-color" content="#6b1530">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Track App">
+<meta name="apple-mobile-web-app-title" content="DayTrag">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.json">
@@ -147,7 +147,7 @@ details{margin-top:12px;font-size:14px;color:var(--mute)}
 </style>
 </head>
 <body>
-<header class="top"><h1>Track App</h1><p id="sub">Scannen, wiegen, Kalorien sehen.</p></header>
+<header class="top"><h1>DayTrag</h1><p id="sub">Scannen, wiegen, Kalorien sehen.</p></header>
 
 <main class="wrap">
 <!-- SCAN -->
@@ -261,7 +261,7 @@ details{margin-top:12px;font-size:14px;color:var(--mute)}
   </aside>
   <div class="card" id="diaryCard">
     <h2>Tagebuch</h2>
-    <div class="daybar"><button id="prev" aria-label="Vorheriger Tag">‹</button><input type="date" id="day"><button id="next" aria-label="Nächster Tag">›</button></div>
+    <div class="daybar"><button id="prev" aria-label="Vorheriger Tag">‹</button><input type="date" id="day" aria-label="Datum"><button id="next" aria-label="Nächster Tag">›</button></div>
     <div class="total"><span id="dayLabel">Heute</span><b id="dayK">0 kcal</b></div>
     <div class="meter"><i id="bar"></i></div>
     <div class="goal" id="left"></div>
@@ -273,7 +273,7 @@ details{margin-top:12px;font-size:14px;color:var(--mute)}
     <summary><h2>Sicherung</h2></summary>
     <p class="hint" style="margin-top:0">Deine Daten bleiben auf diesem Handy. Kopiere ab und zu eine Sicherung, z. B. in deine Notizen.</p>
     <div class="btns"><button id="exp">Sicherung kopieren</button><button id="impBtn">Sicherung einfügen</button></div>
-    <textarea id="imp" hidden rows="4" style="width:100%;margin-top:10px;font:14px monospace;border-radius:10px;padding:8px"></textarea>
+    <textarea id="imp" aria-label="Sicherung einfügen" hidden rows="4" style="width:100%;margin-top:10px;font:14px monospace;border-radius:10px;padding:8px"></textarea>
     <div class="msg" id="bmsg"></div>
   </details>
 </section>
@@ -360,9 +360,9 @@ details{margin-top:12px;font-size:14px;color:var(--mute)}
   <button data-v="need">Mein Bedarf</button>
 </nav>
 
-<script src="vendor/zxing-library.min.js?v=1210x"></script>
-<script src="fastfood.js?v=1210x"></script>
-<script src="meals.js?v=1210x"></script>
+<script src="vendor/zxing-library.min.js?v=1210y"></script>
+<script src="fastfood.js?v=1210y"></script>
+<script src="meals.js?v=1210y"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -857,19 +857,19 @@ $("strip").onclick=e=>{
 $("undoBtn").onclick=()=>{if(!lastAdd)return;entries=entries.filter(x=>x.id!==lastAdd);save();render();renderQuick();renderStrip();lastAdd=null;$("undo").hidden=true};
 window.addEventListener("track:view",e=>{if(e.detail==="diary")renderStrip()});
 
-$("day").value=today();resetForm();need();healthHash();renderQuick();setDish(dish,true);renderStrip();$("ver").textContent="Version 10.12.2026 x";
+$("day").value=today();resetForm();need();healthHash();renderQuick();setDish(dish,true);renderStrip();$("ver").textContent="Version 10.12.2026 y";
 }
 </script>
-<script src="body.js?v=1210x"></script>
-<script src="habits.js?v=1210x"></script>
-<script src="coach.js?v=1210x"></script>
-<script src="mood.js?v=1210x"></script>
-<script src="health.js?v=1210x"></script>
-<script src="askclaude.js?v=1210x"></script>
-<script src="extras.js?v=1210x"></script>
-<script src="game.js?v=1210x"></script>
-<script src="health-native.js?v=1210x"></script>
-<script src="home.js?v=1210x"></script>
-<script src="nav.js?v=1210x"></script>
+<script src="body.js?v=1210y"></script>
+<script src="habits.js?v=1210y"></script>
+<script src="coach.js?v=1210y"></script>
+<script src="mood.js?v=1210y"></script>
+<script src="health.js?v=1210y"></script>
+<script src="askclaude.js?v=1210y"></script>
+<script src="extras.js?v=1210y"></script>
+<script src="game.js?v=1210y"></script>
+<script src="health-native.js?v=1210y"></script>
+<script src="home.js?v=1210y"></script>
+<script src="nav.js?v=1210y"></script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-// Track App – Blutwerte, Krankheit/Schmerzen und Gesundheits-Check
+// DayTrag – Blutwerte, Krankheit/Schmerzen und Gesundheits-Check
 // Alles bleibt auf dem Handy. Fotos von Laborberichten werden mit Tesseract (vendor/ocr, Apache-2.0) direkt im Browser gelesen, nichts wird hochgeladen.
 // Daten:
 //   track.blood  = [{id,date,vals:{key:Wert in Standard-Einheit}}]

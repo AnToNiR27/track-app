@@ -1,4 +1,4 @@
-// Track App – Alkohol, Rauchen/Snus und Schlaf
+// DayTrag – Alkohol, Rauchen/Snus und Schlaf
 // Alkohol wird als normaler Tagebuch-Eintrag gespeichert (track.entries, source "Alkohol"), damit die kcal überall mitzählen.
 // Rauchen, Snus und Schlaf: localStorage "track.habits" = { "YYYY-MM-DD": {cig, snus, bed:"23:15", wake:"07:00", sleep:Stunden, q:1–5} }
 // Einstellungen (Preise): "track.habits.cfg". API: window.TrackHabits.summary(tage) für den Coach.

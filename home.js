@@ -1,4 +1,4 @@
-// Track App – Startseite „Heute“: Ringe für Kalorien, Nährwerte, Wasser, Schritte, Gewicht. Dazu eine ruhigere Gesamtoptik.
+// DayTrag – Startseite „Heute“: Ringe für Kalorien, Nährwerte, Wasser, Schritte, Gewicht. Dazu eine ruhigere Gesamtoptik.
 (function(){
 "use strict";
 const $=id=>document.getElementById(id);
@@ -110,7 +110,8 @@ sec.innerHTML=`<div class="hd"><h1>Heute</h1><span id="hDate"></span></div>
  <div class="card"><h2>Eintragen</h2><div class="qa">
   <button class="pri" data-qa="scan">${ic(IC.scan)}Barcode</button><button data-qa="photo">${ic(IC.cam)}Foto</button><button data-qa="search">${ic(IC.search)}Suchen</button></div></div>
  <div class="card"><h2>Mahlzeiten <a href="#" id="hAll" style="font:500 14px Inter,system-ui,sans-serif;color:var(--blue);text-decoration:none">Tagebuch</a></h2><div class="meals" id="hMeals"></div></div>
-</div>`;
+</div>
+<p class="hint" style="text-align:center;margin:18px 0 0;font-size:12.5px">Alle Werte sind Schätzungen und keine medizinische Beratung. <a href="#" id="hHn" style="color:inherit">Gesundheitshinweis</a></p>`;
 
 const C=2*Math.PI*78;$("hRing").style.strokeDasharray=C;$("hRing").style.strokeDashoffset=C;
 
@@ -150,6 +151,7 @@ sec.addEventListener("click",e=>{
  const w=e.target.closest("[data-w]");if(w){e.stopPropagation();const d=today(),W=get("track.water",{})||{};W[d]=num(W[d])+num(w.dataset.w);put("track.water",W);window.dispatchEvent(new CustomEvent("track:water"));render();return}
  const q=e.target.closest("[data-qa]");if(q){go("scan");setTimeout(()=>{const t=q.dataset.qa;if(t==="scan")$("scanBtn")&&$("scanBtn").click();else if(t==="photo")$("mealPhoto")&&$("mealPhoto").click();else $("q")&&$("q").focus()},60);return}
  const m=e.target.closest("[data-meal]");if(m){go("diary");return}
+ if(e.target.closest("#hHn")){e.preventDefault();go("more");setTimeout(()=>{const d=$("healthNote");if(d){d.open=true;d.scrollIntoView({behavior:"smooth"})}},120);return}
  if(e.target.closest("#hAll")){e.preventDefault();go("diary");return}
  const t=e.target.closest("[data-go]");if(t){go(t.dataset.go);if(t.dataset.scroll)setTimeout(()=>{const el=$(t.dataset.scroll);el&&el.scrollIntoView({behavior:"smooth",block:"center"})},120)}
 });
