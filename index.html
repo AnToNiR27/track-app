@@ -360,9 +360,9 @@ details{margin-top:12px;font-size:14px;color:var(--mute)}
   <button data-v="need">Mein Bedarf</button>
 </nav>
 
-<script src="vendor/zxing-library.min.js?v=1210q"></script>
-<script src="fastfood.js?v=1210q"></script>
-<script src="meals.js?v=1210q"></script>
+<script src="vendor/zxing-library.min.js?v=1210r"></script>
+<script src="fastfood.js?v=1210r"></script>
+<script src="meals.js?v=1210r"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -857,19 +857,19 @@ $("strip").onclick=e=>{
 $("undoBtn").onclick=()=>{if(!lastAdd)return;entries=entries.filter(x=>x.id!==lastAdd);save();render();renderQuick();renderStrip();lastAdd=null;$("undo").hidden=true};
 window.addEventListener("track:view",e=>{if(e.detail==="diary")renderStrip()});
 
-$("day").value=today();resetForm();need();healthHash();renderQuick();setDish(dish,true);renderStrip();$("ver").textContent="Version 10.12.2026 q";
+$("day").value=today();resetForm();need();healthHash();renderQuick();setDish(dish,true);renderStrip();$("ver").textContent="Version 10.12.2026 r";
 }
 </script>
-<script src="body.js?v=1210q"></script>
-<script src="habits.js?v=1210q"></script>
-<script src="coach.js?v=1210q"></script>
-<script src="mood.js?v=1210q"></script>
-<script src="health.js?v=1210q"></script>
-<script src="askclaude.js?v=1210q"></script>
-<script src="extras.js?v=1210q"></script>
-<script src="body3d.js?v=1210q"></script>
-<script src="health-native.js?v=1210q"></script>
-<script src="home.js?v=1210q"></script>
-<script src="nav.js?v=1210q"></script>
+<script src="body.js?v=1210r"></script>
+<script src="habits.js?v=1210r"></script>
+<script src="coach.js?v=1210r"></script>
+<script src="mood.js?v=1210r"></script>
+<script src="health.js?v=1210r"></script>
+<script src="askclaude.js?v=1210r"></script>
+<script src="extras.js?v=1210r"></script>
+<script src="body3d.js?v=1210r"></script>
+<script src="health-native.js?v=1210r"></script>
+<script src="home.js?v=1210r"></script>
+<script src="nav.js?v=1210r"></script>
 </body>
 </html>
