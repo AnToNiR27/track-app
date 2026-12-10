@@ -42,8 +42,17 @@ input,select{font:16px Figtree,sans-serif;width:100%;min-height:44px;padding:8px
 .row{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin-top:12px}
 .hint{font-size:14px;color:var(--mute);margin:8px 0 0}
 .msg{font-size:14px;margin-top:10px;min-height:1.4em}.msg.err{color:var(--tom)}
-#reader{border-radius:14px;overflow:hidden;margin-top:12px;background:#000}
-#reader:empty{display:none}
+#cam{position:relative;margin-top:12px;border-radius:16px;overflow:hidden;background:#000;aspect-ratio:3/4;max-height:68vh;width:100%}
+#cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+#cam .frame{position:absolute;left:8%;right:8%;top:36%;height:28%;border:3px solid #fff;border-radius:14px;box-shadow:0 0 0 999px rgba(0,0,0,.38)}
+#cam .frame i{position:absolute;left:4%;right:4%;top:50%;height:2px;background:var(--tom);box-shadow:0 0 8px var(--tom);animation:laser 1.4s ease-in-out infinite alternate}
+@keyframes laser{from{top:12%}to{top:88%}}
+#cam .camhint{position:absolute;left:0;right:0;bottom:14px;text-align:center;color:#fff;font-weight:600;text-shadow:0 1px 4px #000;padding:0 12px}
+#cam .camtop{position:absolute;top:10px;right:10px;display:flex;gap:8px}
+#cam .camtop button{background:rgba(0,0,0,.55);color:#fff;border-color:rgba(255,255,255,.35);min-height:40px}
+#cam.ok .frame{border-color:#5fd38d}
+@media (prefers-reduced-motion:reduce){#cam .frame i{animation:none}}
+.photo{position:relative;overflow:hidden}.photo input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .res{display:flex;flex-direction:column;gap:6px;margin-top:10px}
 .res button{text-align:left;font-weight:500;font-size:15px;padding:8px 12px;display:flex;justify-content:space-between;gap:10px}
 .res button span:last-child{white-space:nowrap;color:var(--mute)}
@@ -76,6 +85,10 @@ nav button[aria-current=true]{color:var(--tom)}
 #qtabs{display:flex;gap:6px;flex-wrap:wrap}#qtabs button{min-height:38px;font-size:15px;border-radius:999px}
 #qtabs button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff}
 .qrow{display:flex;gap:6px}.qrow>button:first-child{flex:1}.res .x{flex:none;justify-content:center;padding:0 14px}
+.lvl{border-radius:12px;padding:12px 14px;margin-top:12px;border:1px solid var(--line)}
+.lvl b{display:block;font-size:17px;margin-bottom:2px}.lvl.good{background:rgba(47,160,95,.13);border-color:rgba(47,160,95,.5)}
+.lvl.warn{background:rgba(230,160,40,.15);border-color:rgba(230,160,40,.6)}.lvl.bad{background:rgba(226,85,59,.14);border-color:rgba(226,85,59,.6)}
+.lvl ul{margin:6px 0 0;padding-left:20px}.chk{display:flex;gap:10px;align-items:center;color:var(--ink);font-size:16px;margin-top:6px}.chk input{width:22px;min-height:22px;margin:0}
 details{margin-top:12px;font-size:14px;color:var(--mute)}
 </style>
 </head>
@@ -99,8 +112,13 @@ details{margin-top:12px;font-size:14px;color:var(--mute)}
 
   <div class="card">
     <h2>1. Lebensmittel finden</h2>
-    <div class="btns" style="margin-top:0"><button class="pri" id="scanBtn">Barcode scannen</button><button id="stopBtn" hidden>Kamera aus</button></div>
-    <div id="reader"></div>
+    <div class="btns" style="margin-top:0"><button class="pri" id="scanBtn">Barcode scannen</button><label class="photo" style="display:inline-flex"><button type="button" tabindex="-1">Foto vom Barcode</button><input type="file" id="bcPhoto" accept="image/*" capture="environment" aria-label="Foto vom Barcode"></label></div>
+    <div id="cam" hidden>
+      <video id="vid" playsinline muted autoplay></video>
+      <div class="frame"><i></i></div>
+      <div class="camtop"><button id="torch" hidden>Licht</button><button id="stopBtn">Schließen</button></div>
+      <div class="camhint" id="camHint">Barcode in den Rahmen halten</div>
+    </div>
     <div class="row"><div><label for="q">Name, Marke oder Barcode-Nummer</label><input id="q" placeholder="z. B. Milsani Milch, Big Mac, 4061458021308"></div></div>
     <div class="btns"><button id="qBtn">Suchen</button></div>
     <div class="msg" id="msg"></div>
@@ -175,6 +193,37 @@ details{margin-top:12px;font-size:14px;color:var(--mute)}
     </div>
     <div id="oNote"></div>
     <div class="btns"><button class="pri" id="useGoal">Als Tagesziel übernehmen</button></div>
+    <div id="curGoal" style="margin-top:10px;font-size:14px;opacity:.9"></div>
+  </div>
+  <div class="card">
+    <h2>Eigenes Tagesziel</h2>
+    <p class="hint" style="margin-top:0">Du kannst dein Ziel selbst festlegen. Die App sagt dir, ob das gesund ist und warum.</p>
+    <div class="row"><div><label for="own">Eigenes Ziel (kcal pro Tag)</label><input id="own" type="number" inputmode="numeric" placeholder="z. B. 2000"></div></div>
+    <div id="ownEval"></div>
+    <div class="btns"><button class="pri" id="useOwn">Eigenes Ziel verwenden</button></div>
+  </div>
+  <div class="card">
+    <h2>Sport und Schritte</h2>
+    <label class="chk"><input type="checkbox" id="sportMode"> Sport jeden Tag zum Ziel dazurechnen</label>
+    <p class="hint">Dann rechnet die App deinen Alltag ohne Sport und zählt die verbrannten Sport-Kalorien des Tages dazu. So wird nichts doppelt gezählt.</p>
+    <div class="row">
+      <div><label for="actDate">Tag</label><input id="actDate" type="date"></div>
+      <div><label for="actSteps">Schritte</label><input id="actSteps" type="number" inputmode="numeric" placeholder="z. B. 8000"></div>
+      <div><label for="actKcal">Aktive Kalorien</label><input id="actKcal" type="number" inputmode="numeric" placeholder="z. B. 450"></div>
+    </div>
+    <p class="hint">Beide Werte findest du in der Health-App bzw. Fitness-App („Schritte“ und „Aktive Energie“).</p>
+    <div class="btns"><button id="actSave">Speichern</button></div>
+    <div class="msg" id="actMsg"></div>
+    <details><summary>Automatisch aus Apple Health holen (Kurzbefehl)</summary>
+      <p>Eine Web-App darf Apple Health nicht direkt lesen. Mit der Kurzbefehle-App am iPhone geht es trotzdem mit einem Tipp:</p>
+      <ol>
+        <li>Kurzbefehle öffnen → „+“ → Aktion <b>„Gesundheitsproben suchen“</b>: Typ <b>Schritte</b>, Startdatum <b>heute</b>. Danach <b>„Statistiken berechnen“</b> → Summe, dann <b>„Zahl runden“</b>.</li>
+        <li>Dasselbe nochmal für <b>Aktive Energie</b>.</li>
+        <li>Aktion <b>„URL“</b>: <code>https://antonir27.github.io/track-app/#health?steps=</code><i>[gerundete Schritte]</i><code>&amp;kcal=</code><i>[gerundete Energie]</i></li>
+        <li>Aktion <b>„URLs öffnen“</b>. Fertig, der Kurzbefehl trägt die Werte von heute ein.</li>
+      </ol>
+      <p>Hinweis: Der Kurzbefehl öffnet die App in Safari. Wenn du die App vom Home-Bildschirm nutzt, hat sie auf dem iPhone einen eigenen Speicher, dann trägst du die Werte besser oben von Hand ein. Eine echte iPhone-App kann Apple Health später automatisch lesen.</p>
+    </details>
   </div>
   <div class="card">
     <h2>Über dich</h2>
@@ -208,7 +257,7 @@ details{margin-top:12px;font-size:14px;color:var(--mute)}
   <button data-v="need">Mein Bedarf</button>
 </nav>
 
-<script src="vendor/html5-qrcode.min.js"></script>
+<script src="vendor/zxing-library.min.js"></script>
 <script src="fastfood.js"></script>
 <script>
 {
@@ -316,17 +365,71 @@ async function search(){
 $("qBtn").onclick=search;$("q").addEventListener("keydown",e=>{if(e.key==="Enter")search()});
 
 /* ---------- Kamera-Scan ---------- */
-let scanner=null,scanning=false;
-async function startScan(){
-  if(!window.Html5Qrcode){msg("Scanner konnte nicht geladen werden.",true);return}
-  const F=Html5QrcodeSupportedFormats;
-  scanner=scanner||new Html5Qrcode("reader",{formatsToSupport:[F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E,F.CODE_128],useBarCodeDetectorIfSupported:true,verbose:false});
-  try{
-    await scanner.start({facingMode:"environment"},{fps:12,qrbox:(w,h)=>({width:Math.min(300,w*.85),height:Math.min(160,h*.5)})},code=>{stopScan();if(navigator.vibrate)navigator.vibrate(80);$("q").value=code;byCode(code)},()=>{});
-    scanning=true;$("scanBtn").hidden=true;$("stopBtn").hidden=false;msg("Halte den Barcode in den Rahmen.");
-  }catch(e){msg("Kamera nicht verfügbar. Erlaube den Kamerazugriff in den Einstellungen oder tippe die Barcode-Nummer ein.",true)}
+let scanning=false,stream=null,zx=null,detTimer=null,torchOn=false;
+const validEan=c=>{if(!/^(\d{8}|\d{12,14})$/.test(c))return false;const d=c.split("").map(Number),chk=d.pop();let sum=0;d.reverse().forEach((n,i)=>sum+=n*(i%2?1:3));return (10-sum%10)%10===chk};
+function zxReader(){
+  if(!window.ZXing)return null;const h=new Map(),B=ZXing.BarcodeFormat;
+  h.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[B.EAN_13,B.EAN_8,B.UPC_A,B.UPC_E]);h.set(ZXing.DecodeHintType.TRY_HARDER,true);
+  return new ZXing.BrowserMultiFormatReader(h,120);
 }
-async function stopScan(){if(scanner&&scanning){try{await scanner.stop();scanner.clear()}catch(e){}}scanning=false;$("scanBtn").hidden=false;$("stopBtn").hidden=true}
+let lastCode="",hits=0;
+function found(code){
+  code=String(code).trim();if(!validEan(code))return;
+  if(code!==lastCode){lastCode=code;hits=1;return}if(++hits<2)return;
+  scanning=false;$("cam").classList.add("ok");if(navigator.vibrate)navigator.vibrate(80);
+  setTimeout(()=>{stopScan();$("q").value=code;byCode(code)},150);
+}
+async function startScan(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){msg("Dein Browser erlaubt hier keine Kamera. Öffne die App direkt in Safari oder Chrome, oder nutze „Foto vom Barcode“.",true);return}
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"},width:{ideal:1920},height:{ideal:1080}}})}
+  catch(e){msg(e&&e.name==="NotAllowedError"?"Kamera nicht erlaubt. iPhone: Einstellungen → Safari → Kamera → „Erlauben“, dann die Seite neu laden.":"Kamera konnte nicht gestartet werden. Nutze „Foto vom Barcode“.",true);return}
+  const v=$("vid");v.srcObject=stream;$("cam").hidden=false;$("cam").classList.remove("ok");$("scanBtn").hidden=true;
+  try{await v.play()}catch(e){}
+  scanning=true;lastCode="";hits=0;$("camHint").textContent="Barcode in den Rahmen halten";msg("");
+  $("cam").scrollIntoView({behavior:"smooth",block:"center"});
+  const track=stream.getVideoTracks()[0],caps=track.getCapabilities?track.getCapabilities():{};
+  if(caps.focusMode&&caps.focusMode.includes("continuous"))track.applyConstraints({advanced:[{focusMode:"continuous"}]}).catch(()=>{});
+  $("torch").hidden=!caps.torch;torchOn=false;$("torch").textContent="Licht";
+  let det=null;
+  try{if("BarcodeDetector" in window){const sup=await BarcodeDetector.getSupportedFormats();if(sup.includes("ean_13"))det=new BarcodeDetector({formats:["ean_13","ean_8","upc_a","upc_e"].filter(f=>sup.includes(f))})}}catch(e){}
+  if(det){
+    const loop=async()=>{if(!scanning)return;try{if(v.readyState>=2){const r=await det.detect(v);if(r.length)found(r[0].rawValue)}}catch(e){}detTimer=setTimeout(loop,120)};loop();
+  }else{
+    if(!window.ZXing){msg("Scanner konnte nicht geladen werden. Tippe die Nummer ein.",true);return}
+    const h=new Map(),B=ZXing.BarcodeFormat;h.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[B.EAN_13,B.EAN_8,B.UPC_A,B.UPC_E]);h.set(ZXing.DecodeHintType.TRY_HARDER,true);
+    const mf=new ZXing.MultiFormatReader();mf.setHints(h);
+    const cv=document.createElement("canvas"),cx=cv.getContext("2d",{willReadFrequently:true});
+    const loop=()=>{if(!scanning)return;
+      try{const vw=v.videoWidth,vh=v.videoHeight;
+        if(vw&&vh){const cw=Math.round(vw*.9),ch=Math.round(Math.min(vh*.5,cw*.6)),sx=Math.round((vw-cw)/2),sy=Math.round((vh-ch)/2),sc=Math.min(1,960/cw);
+          cv.width=Math.round(cw*sc);cv.height=Math.round(ch*sc);cx.drawImage(v,sx,sy,cw,ch,0,0,cv.width,cv.height);
+          const bmp=new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.HTMLCanvasElementLuminanceSource(cv)));
+          found(mf.decode(bmp).getText())}
+      }catch(e){}
+      detTimer=setTimeout(loop,90)};
+    loop();
+  }
+  setTimeout(()=>{if(scanning)$("camHint").textContent="Näher ran, Barcode gerade halten, gutes Licht"},6000);
+}
+function stopScan(){
+  scanning=false;clearTimeout(detTimer);
+  if(zx){try{zx.reset()}catch(e){}zx=null}
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
+  $("vid").srcObject=null;$("cam").hidden=true;$("scanBtn").hidden=false;
+}
+$("torch").onclick=()=>{if(!stream)return;torchOn=!torchOn;stream.getVideoTracks()[0].applyConstraints({advanced:[{torch:torchOn}]}).catch(()=>{});$("torch").textContent=torchOn?"Licht aus":"Licht"};
+$("bcPhoto").addEventListener("change",async e=>{
+  const f=e.target.files[0];e.target.value="";if(!f)return;stopScan();msg("Lese Barcode vom Foto …");
+  const url=URL.createObjectURL(f);
+  try{
+    let code=null;
+    if("BarcodeDetector" in window){try{const img=await createImageBitmap(f);const r=await new BarcodeDetector({formats:["ean_13","ean_8","upc_a","upc_e"]}).detect(img);if(r.length)code=r[0].rawValue}catch(err){}}
+    if(!code){const r=zxReader();if(r){const res=await r.decodeFromImageUrl(url);code=res.getText()}}
+    if(code){$("q").value=code;byCode(code)}else throw 0;
+  }catch(err){msg("Auf dem Foto wurde kein Barcode erkannt. Halte das Handy näher und gerade, oder tippe die Nummer ein.",true)}
+  finally{URL.revokeObjectURL(url)}
+});
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&scanning)stopScan()});
 $("scanBtn").onclick=startScan;$("stopBtn").onclick=stopScan;
 
 /* ---------- Tagebuch ---------- */
@@ -356,11 +459,11 @@ function edit(id){
 }
 function render(){
   const d=$("day").value,list=entries.filter(e=>e.date===d).sort((a,b)=>a.time.localeCompare(b.time));
-  const sum=list.reduce((s,e)=>s+e.kcal,0),goal=num(store.get("track.goal",2200));
+  const bonus=sportBonus(d),sum=list.reduce((s,e)=>s+e.kcal,0),goal=num(store.get("track.goal",2200))+bonus;
   const t=today();$("dayLabel").textContent=d===t?"Heute":d===shift(t,-1)?"Gestern":parseDay(d).toLocaleDateString("de-DE",{weekday:"long",day:"numeric",month:"long"});
   $("dayK").textContent=int(sum)+" kcal";$("bar").style.width=goal?Math.min(100,sum/goal*100)+"%":"0";
   const P=list.reduce((s,e)=>s+e.p100*e.grams/100,0);
-  $("left").textContent="Ziel "+int(goal)+" kcal · "+(goal-sum>=0?"noch "+int(goal-sum):int(sum-goal)+" drüber")+" · Eiweiß "+fmt(P)+" g";
+  $("left").textContent="Ziel "+int(goal)+" kcal"+(bonus?" (inkl. "+int(bonus)+" Sport)":"")+" · "+(goal-sum>=0?"noch "+int(goal-sum):int(sum-goal)+" drüber")+" · Eiweiß "+fmt(P)+" g";
   $("list").innerHTML=!list.length?'<p class="empty">Für diesen Tag gibt es noch keine Einträge.</p>':MEALS.map(m=>{const xs=list.filter(e=>e.meal===m);if(!xs.length)return"";
     return `<div class="meal"><h3><span>${m}</span><span>${int(xs.reduce((s,e)=>s+e.kcal,0))} kcal</span></h3>`+xs.map(e=>`<div class="ent" role="button" tabindex="0" data-id="${esc(e.id)}"><span class="en">${esc(e.name)}</span><span class="ek">${esc(int(e.kcal))} kcal</span><span class="ed">${esc(e.time)} · ${esc(fmt(e.grams))} g · E ${esc(fmt(e.p100*e.grams/100))} · K ${esc(fmt(e.c100*e.grams/100))} · F ${esc(fmt(e.f100*e.grams/100))} g</span></div>`).join("")+"</div>"}).join("");
 }
@@ -393,8 +496,9 @@ if(prof){PF.forEach(k=>{if(prof[k]!=null)$(k).value=prof[k]})}
 let target=0;
 function need(){
   const p={};PF.forEach(k=>p[k]=$(k).value);p.goal=(document.querySelector("input[name=goal]:checked")||{}).value||"hold";store.set("track.profile",p);
-  const w=num(p.wgt),h=num(p.hgt),a=num(p.age),bf=num(p.bf),pal=num(p.pal)||1.2;
-  if(!w||!h||!a){$("oK").textContent="–";return}
+  const sport=!!store.get("track.sportMode",false);$("pal").disabled=sport;
+  const w=num(p.wgt),h=num(p.hgt),a=num(p.age),bf=num(p.bf),pal=sport?1.2:(num(p.pal)||1.2);
+  if(!w||!h||!a){$("oK").textContent="–";ctx=null;return}
   const bmr=bf>0&&bf<60?370+21.6*w*(1-bf/100):10*w+6.25*h-5*a+(p.sex==="w"?-161:5);
   const tdee=bmr*pal,G=GOALS.find(g=>g.id===p.goal);
   target=Math.round(G.adj(tdee)/10)*10;
@@ -408,10 +512,61 @@ function need(){
     if((tw<w&&diff<0)||(tw>w&&diff>0)){const days=Math.abs(tw-w)*7700/Math.abs(diff);const d=new Date();d.setDate(d.getDate()+Math.round(days));notes.push("Bis "+fmt(tw)+" kg: etwa "+Math.round(days/7)+" Wochen, also ungefähr bis "+d.toLocaleDateString("de-DE",{month:"long",year:"numeric"})+".")}
     else notes.push("Dein Zielgewicht passt nicht zum gewählten Ziel.");
   }
+  if(sport)notes.push("Alltag ohne Sport gerechnet. Deine Sport-Kalorien kommen jeden Tag dazu.");
   $("oNote").innerHTML=notes.map(n=>`<div class="warn">${esc(n)}</div>`).join("");
+  ctx={bmr,tdee,w,sex:p.sex,goal:p.goal};evalOwn();showCur();
 }
+let ctx=null;
+function sportBonus(d){
+  if(!store.get("track.sportMode",false))return 0;
+  const a=store.get("track.activity",{})[d];if(!a)return 0;
+  const g=(store.get("track.profile",{})||{}).goal;
+  return Math.round(num(a.active)*(g==="lose"||g==="cut"?.75:1));
+}
+function judge(c){
+  const {bmr,tdee,w,sex,goal}=ctx,min=sex==="w"?1200:1500,diff=c-tdee,pct=diff/tdee,wk=diff*7/7700,wkTxt=fmt(Math.abs(wk))+" kg pro Woche";
+  let L,t,why=[];
+  if(c<min||c<bmr*.8){L="bad";t="Zu wenig";why=["Das liegt deutlich unter deinem Grundumsatz ("+int(bmr)+" kcal), den dein Körper schon in Ruhe braucht.","Dein Körper baut dann Muskeln ab und fährt den Stoffwechsel herunter.","Es fehlen leicht Vitamine und Mineralstoffe; Müdigkeit und Heißhunger sind häufig.","Unter "+min+" kcal am Tag nur mit ärztlicher Begleitung."]}
+  else if(pct<-.25||wk<-w*.01){L="warn";t="Sehr streng";why=["Du würdest etwa "+wkTxt+" verlieren.","Mehr als 1 % des Körpergewichts pro Woche kostet oft Muskeln und macht sehr hungrig.","Das Risiko für den Jojo-Effekt steigt. Besser etwas langsamer abnehmen."]}
+  else if(pct<=-.08){L="good";t="Gut zum Abnehmen";why=["Etwa "+wkTxt+" weniger, ein gesundes Tempo.","Iss dabei genug Eiweiß und mach Krafttraining, damit die Muskeln bleiben."]}
+  else if(pct<.05){L="good";t="Gut zum Halten";why=["Das entspricht ungefähr deinem Verbrauch von "+int(tdee)+" kcal. Dein Gewicht bleibt etwa gleich."]}
+  else if(pct<=.15){L="good";t="Gut für Muskelaufbau";why=["Etwa "+wkTxt+" mehr.","Mit Krafttraining und genug Eiweiß wird ein großer Teil davon Muskeln statt Fett."]}
+  else{L="warn";t="Ziemlich viel";why=["Du würdest etwa "+wkTxt+" zunehmen.","Mehr als 10–15 % über dem Verbrauch wird vor allem als Fett gespeichert. Für Muskelaufbau reicht weniger."]}
+  if((goal==="lose"||goal==="cut")&&diff>=0)why.push("Achtung: Damit nimmst du nicht ab, dein gewähltes Ziel ist aber Abnehmen.");
+  if((goal==="lean"||goal==="gain")&&diff<0)why.push("Achtung: Damit nimmst du ab, dein gewähltes Ziel ist aber Aufbau bzw. Zunehmen.");
+  return {L,t,why};
+}
+function evalOwn(){
+  const c=num($("own").value);$("useOwn").disabled=!c||!ctx;
+  if(!c||!ctx){$("ownEval").innerHTML="";return}
+  const j=judge(c);
+  $("ownEval").innerHTML=`<div class="lvl ${j.L}"><b>${esc(j.t)}</b><ul>${j.why.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`;
+}
+function showCur(){
+  const g=num(store.get("track.goal",0));if(!g){$("curGoal").textContent="";return}
+  const b=sportBonus(today());
+  $("curGoal").textContent="Aktuelles Tagesziel im Tagebuch: "+int(g)+" kcal"+(b?" + heute "+int(b)+" kcal Sport":"")+(target&&Math.abs(g-target)>=10?" (eigenes Ziel)":"");
+}
+$("own").addEventListener("input",evalOwn);
+$("useOwn").onclick=()=>{const c=num($("own").value);if(!c)return;store.set("track.goal",Math.round(c));showCur();$("useOwn").textContent="Übernommen ✓";setTimeout(()=>$("useOwn").textContent="Eigenes Ziel verwenden",1500)};
+$("sportMode").checked=!!store.get("track.sportMode",false);
+$("sportMode").onchange=()=>{store.set("track.sportMode",$("sportMode").checked);need();$("actMsg").textContent=$("sportMode").checked?"Dein Grundziel wurde ohne Sport neu berechnet. Tippe oben auf „Als Tagesziel übernehmen“.":"Sport wird nicht mehr dazugerechnet. Tippe oben auf „Als Tagesziel übernehmen“."};
+function loadAct(){const a=store.get("track.activity",{})[$("actDate").value]||{};$("actSteps").value=a.steps??"";$("actKcal").value=a.active??""}
+$("actDate").value=today();loadAct();$("actDate").addEventListener("change",()=>{if(!$("actDate").value)$("actDate").value=today();loadAct()});
+function saveAct(d,steps,active,src){const all=store.get("track.activity",{});all[d]={steps:Math.round(steps),active:Math.round(active),src,at:Date.now()};store.set("track.activity",all);showCur()}
+$("actSave").onclick=()=>{saveAct($("actDate").value||today(),num($("actSteps").value),num($("actKcal").value),"manuell");$("actMsg").textContent="Gespeichert."+(store.get("track.sportMode",false)?"":" Tipp: Häkchen oben setzen, damit der Sport zum Ziel zählt.")};
+function healthHash(){
+  const h=location.hash;if(!h.startsWith("#health"))return;
+  const q=new URLSearchParams(h.split("?")[1]||""),clean=v=>num(String(v||"").split(",")[0].replace(/[.\s]/g,""));
+  const st=clean(q.get("steps")),kc=clean(q.get("kcal"));
+  history.replaceState(null,"",location.pathname+location.search);
+  if(!st&&!kc)return;
+  saveAct(today(),st,kc,"Apple Health");$("actDate").value=today();loadAct();view("need");
+  $("actMsg").textContent="Aus Apple Health übernommen: "+int(st)+" Schritte, "+int(kc)+" kcal Sport.";
+}
+window.addEventListener("hashchange",healthHash);
 PF.forEach(k=>$(k).addEventListener("input",need));$("goals").addEventListener("change",need);
-$("useGoal").onclick=()=>{if(!target)return;store.set("track.goal",target);$("useGoal").textContent="Übernommen ✓";setTimeout(()=>$("useGoal").textContent="Als Tagesziel übernehmen",1500)};
+$("useGoal").onclick=()=>{if(!target)return;store.set("track.goal",target);showCur();$("useGoal").textContent="Übernommen ✓";setTimeout(()=>$("useGoal").textContent="Als Tagesziel übernehmen",1500)};
 
 /* ---------- Schnell eintragen: Zuletzt, Favoriten, Rezepte ---------- */
 let favs=store.get("track.favs",[]),recipes=store.get("track.recipes",[]),draft=store.get("track.recipeDraft",[]),qtab="recent",qlist=[];
@@ -464,7 +619,7 @@ $("rSave").onclick=()=>{
 };
 $("save").addEventListener("click",()=>setTimeout(renderQuick));
 
-$("day").value=today();resetForm();need();renderQuick();renderDraft();
+$("day").value=today();resetForm();need();healthHash();renderQuick();renderDraft();
 }
 </script>
 <script src="body.js"></script>

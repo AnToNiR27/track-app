@@ -47,7 +47,7 @@ const css=`
 .bstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px}
 .bstats div{background:rgba(255,255,255,.12);border-radius:10px;padding:8px 10px;font-size:13px}
 .bstats span{display:block;font-size:18px;font-weight:600;white-space:nowrap}
-.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
 .chips button{min-height:36px;padding:0 12px;font-size:14px;border-radius:99px;white-space:nowrap;flex:none}
 .chips button[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
 .chartbox{position:relative;margin-top:10px;touch-action:pan-y}
@@ -98,8 +98,9 @@ sec.innerHTML=`
   <div class="msg" id="bMsg"></div>
 </div>
 <div class="card">
-  <h2>Kalorien pro Tag</h2>
-  <div class="chips" id="kRange"></div>
+  <h2>Ernährung im Verlauf</h2>
+  <div class="chips" id="kMetric"></div>
+  <div class="chips" id="kRange" style="margin-top:6px"></div>
   <div class="chartbox" id="kChart"></div>
   <div class="chsum" id="kSum"></div>
 </div>
@@ -152,7 +153,7 @@ $("bList").addEventListener("click",e=>{const r=e.target.closest(".ent");if(r)ed
 $("bList").addEventListener("keydown",e=>{const r=e.target.closest(".ent");if(r&&e.key==="Enter")edit(r.dataset.id)});
 
 /* ---------- Auswahl-Chips ---------- */
-let metric="kg",range=90,kRange=14;
+let metric="kg",range=90,kRange=30,kMetric="kcal";
 const RANGES=[[30,"1 Monat"],[90,"3 Monate"],[365,"1 Jahr"],[0,"Alles"]];
 function chips(el,items,cur,onPick){
   el.innerHTML=items.map(([v,t])=>`<button data-v="${v}" aria-pressed="${String(v)===String(cur)}">${esc(t)}</button>`).join("");
@@ -193,7 +194,7 @@ function drawChart(box,pts,opts){
     if(pts.length<=15)pts.forEach(p=>{g+=`<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="4" fill="var(--tom)" stroke="var(--card)" stroke-width="2"/>`});
     const last=pts[pts.length-1];g+=`<circle cx="${X(last.x)}" cy="${Y(last.y)}" r="5.5" fill="var(--tom)" stroke="var(--card)" stroke-width="2"/>`;
   }
-  if(opts.ref){const y=Y(opts.ref.y);g+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="5 4" opacity=".7"/><text x="${W-R}" y="${y-6}" text-anchor="end" style="fill:var(--ink);paint-order:stroke;stroke:var(--card);stroke-width:4px">${esc(opts.ref.label)}</text>`}
+  if(opts.ref){const y=Y(opts.ref.y);g+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="5 4" opacity=".7"/><text x="${L+4}" y="${y+16}" text-anchor="start" style="fill:var(--ink);paint-order:stroke;stroke:var(--card);stroke-width:4px">${esc(opts.ref.label)}</text>`}
   g+=`<line id="xh" x1="0" x2="0" y1="${T}" y2="${H-B}" stroke="var(--mute)" stroke-width="1" visibility="hidden"/><circle id="xd" r="6" fill="var(--tom)" stroke="var(--card)" stroke-width="2" visibility="hidden"/>`;
   box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="${esc(opts.aria||"Verlauf")}">${g}<rect x="${L}" y="0" width="${W-L-R}" height="${H}" fill="transparent"/></svg><div class="ctip" hidden></div>`;
   const svg=box.querySelector("svg"),tip=box.querySelector(".ctip"),xh=svg.querySelector("#xh"),xd=svg.querySelector("#xd");
@@ -256,16 +257,27 @@ function renderChart(){
     $("bSum").innerHTML=`${esc(m.t)}: <b>${esc(diffTxt(d,m.u))}</b> von ${esc(dShort(a.x))} bis ${esc(dShort(b.x))}`+(wk!=null?` · im Schnitt ${esc(diffTxt(wk,m.u))} pro Woche`:"");
   }else $("bSum").textContent=P.length===1?"Ab dem zweiten Eintrag siehst du hier eine Linie.":"";
 }
+const NM=[["kcal","Kalorien","kcal"],["p","Eiweiß","g"],["c","Kohlenh.","g"],["f","Fett","g"]];
 function renderKcal(){
-  chips($("kRange"),[[7,"7 Tage"],[14,"14 Tage"],[30,"30 Tage"]],kRange,v=>{kRange=+v;renderKcal()});
-  const entries=get("track.entries",[]),goal=numOrNull(get("track.goal",2200));
-  const to=today(),from=shift(to,-(kRange-1)),sum={};
-  entries.forEach(e=>{if(e.date>=from&&e.date<=to)sum[e.date]=(sum[e.date]||0)+(+e.kcal||0)});
-  const pts=Object.keys(sum).sort().map(d=>({x:d,y:Math.round(sum[d])}));
-  drawChart($("kChart"),pts,{kind:"bar",unit:"kcal",aria:"Kalorien pro Tag",from,to,ref:goal?{y:goal,label:"Ziel "+int(goal)}:null,empty:"In diesem Zeitraum gibt es noch keine Einträge im Tagebuch."});
-  if(pts.length){
-    const avg=pts.reduce((s,p)=>s+p.y,0)/pts.length;
-    $("kSum").innerHTML=`Schnitt <b>${esc(int(avg))} kcal</b> an ${pts.length} Tag${pts.length>1?"en":""} mit Einträgen`+(goal?` · ${avg>goal?esc(int(avg-goal))+" über":esc(int(goal-avg))+" unter"} deinem Ziel`:"")+`. Rote Balken: mehr als 5 % über dem Ziel.`;
+  chips($("kMetric"),NM.map(m=>[m[0],m[1]]),kMetric,v=>{kMetric=v;renderKcal()});
+  chips($("kRange"),[[7,"Woche"],[30,"Monat"],[90,"3 Monate"],[365,"Jahr"]],kRange,v=>{kRange=+v;renderKcal()});
+  const m=NM.find(x=>x[0]===kMetric),entries=get("track.entries",[]),goal=numOrNull(get("track.goal",2200));
+  const to=today(),from=shift(to,-(kRange-1)),day={};
+  entries.forEach(e=>{if(e.date>=from&&e.date<=to){const g=(+e.grams||0)/100;
+    const v=kMetric==="kcal"?(+e.kcal||0):(+e[kMetric+"100"]||0)*g;day[e.date]=(day[e.date]||0)+v}});
+  let pts=Object.keys(day).sort().map(d=>({x:d,y:Math.round(day[d])}));
+  const nDays=pts.length,avg=nDays?pts.reduce((s,p)=>s+p.y,0)/nDays:0;
+  const weekly=kRange>90;
+  if(weekly){ // Wochen-Durchschnitt, Woche ab Montag
+    const wk={};pts.forEach(p=>{const d=parseDay(p.x);d.setDate(d.getDate()-((d.getDay()+6)%7));const k=ds(d);(wk[k]=wk[k]||[]).push(p.y)});
+    pts=Object.keys(wk).sort().map(k=>({x:k,y:Math.round(wk[k].reduce((a,b)=>a+b,0)/wk[k].length),label:"Wochenschnitt ("+wk[k].length+" Tage)"}));
+  }
+  const ref=kMetric==="kcal"&&goal?{y:goal,label:"Ziel "+int(goal)}:null;
+  drawChart($("kChart"),pts,{kind:"line",unit:m[2],aria:m[1]+" im Verlauf",from,to,ref,empty:"In diesem Zeitraum gibt es noch keine Einträge im Tagebuch."});
+  if(nDays){
+    $("kSum").innerHTML=`${esc(m[1])}: im Schnitt <b>${esc(int(avg))} ${esc(m[2])}</b> pro Tag (${nDays} Tag${nDays>1?"e":""} mit Einträgen)`+
+      (ref?` · ${avg>goal?esc(int(avg-goal))+" kcal über":esc(int(goal-avg))+" kcal unter"} deinem Ziel`:"")+
+      (weekly?". Jeder Punkt ist ein Wochenschnitt.":".")+" Tage ohne Einträge zählen nicht mit.";
   }else $("kSum").textContent="";
 }
 function renderList(){

@@ -115,32 +115,89 @@ const EX={
   gym:{squat:"Kniebeugen",hinge:"Rumänisches Kreuzheben",leg:"Beinpresse",lunge:"Ausfallschritte mit Kurzhanteln",push:"Bankdrücken",push2:"Schrägbankdrücken Kurzhantel",ohp:"Schulterdrücken",row:"Rudern am Kabel",pull:"Latzug",pull2:"Klimmzüge (oder unterstützt)",side:"Seitheben",bi:"Bizepscurls",tri:"Trizepsdrücken am Kabel",core:"Plank",calf:"Wadenheben"},
   home:{squat:"Kniebeugen (Rucksack als Gewicht)",hinge:"Hüftheben (Glute Bridge)",leg:"Bulgarische Split-Kniebeugen",lunge:"Ausfallschritte",push:"Liegestütze (auf Knien geht auch)",push2:"Liegestütze mit Füßen erhöht",ohp:"Pike-Liegestütze",row:"Rudern unter dem Tisch",pull:"Rudern mit Rucksack vorgebeugt",pull2:"Superman",side:"Seitheben mit Wasserflaschen",bi:"Bizepscurls mit Rucksack",tri:"Dips am Stuhl",core:"Plank",calf:"Wadenheben auf einer Stufe"}
 };
+// Grundlage: ACSM Position Stand Krafttraining 2026 (mind. 2×/Woche alle großen Muskelgruppen, 2–3 Wdh. vor dem Limit,
+// ≥10 Sätze pro Muskelgruppe/Woche für Muskelaufbau, ≥80 % 1RM für Maximalkraft, Last 30–100 % 1RM bei Muskelaufbau gleich wirksam,
+// Periodisierung ohne klaren Zusatznutzen, Zuhause/Geräte gleichwertig, Power-Training 30–70 % 1RM für Ältere)
+// und Plan-Aufbau nach FITT-VP (Häufigkeit, Intensität, Zeit, Art, Umfang, Steigerung) mit klarer Dosierung und Sicherheitshinweisen.
 const SESS={
   A:["Ganzkörper A",["squat","push","row","hinge","side","core"]],
-  B:["Ganzkörper B",["leg","ohp","pull","lunge","tri","core"]],
-  C:["Ganzkörper C",["hinge","push2","pull2","squat","bi","calf"]],
-  U1:["Oberkörper 1",["push","row","ohp","pull","bi","tri"]],
+  B:["Ganzkörper B",["leg","push2","pull","lunge","ohp","tri"]],
+  C:["Ganzkörper C",["squat","push2","pull2","hinge","ohp","bi"]],
+  U1:["Oberkörper 1",["push","row","push2","pull","side","tri"]],
   L1:["Unterkörper 1",["squat","hinge","lunge","calf","core"]],
-  U2:["Oberkörper 2",["push2","pull2","ohp","row","side","tri"]],
+  U2:["Oberkörper 2",["push","pull2","ohp","row","bi","side"]],
   L2:["Unterkörper 2",["leg","hinge","lunge","calf","core"]],
   PU:["Drücken (Brust, Schulter, Trizeps)",["push","ohp","push2","side","tri"]],
   PL:["Ziehen (Rücken, Bizeps)",["pull","row","pull2","bi","core"]],
-  LE:["Beine",["squat","hinge","leg","lunge","calf"]]
+  LE:["Beine und Po",["squat","hinge","leg","lunge","calf"]]
 };
 const SPLIT={2:["A","B"],3:["A","B","C"],4:["U1","L1","U2","L2"],5:["PU","PL","LE","U2","L2"],6:["PU","PL","LE","PU","PL","LE"]};
-function setsFor(goal,level){
-  const s=level==="new"?"3 Sätze":"3–4 Sätze";
-  if(goal==="lean"||goal==="gain")return s+" à 6–12 Wiederholungen";
-  if(goal==="lose")return s+" à 10–15 Wiederholungen";
-  return s+" à 8–12 Wiederholungen";
+// Welche Muskelgruppen eine Übung trifft (1 = Hauptmuskel, 0,5 = hilft mit) – für die Sätze pro Muskelgruppe und Woche.
+const MUS={squat:{Beine:1,Po:.5},leg:{Beine:1,Po:.5},lunge:{Beine:1,Po:1},hinge:{Po:1,Beine:.5},push:{Brust:1,Schultern:.5},push2:{Brust:1,Schultern:.5},ohp:{Schultern:1},row:{Rücken:1},pull:{Rücken:1},pull2:{Rücken:1},side:{Schultern:1},bi:{},tri:{},core:{},calf:{}};
+const MAJOR=["Brust","Rücken","Schultern","Beine","Po"];
+const FOCUS={muscle:"Muskeln aufbauen",strength:"Stärker werden (Maximalkraft)",fit:"Fit und gesund bleiben"};
+const defFocus=goal=>goal==="lean"||goal==="gain"||goal==="cut"?"muscle":"fit";
+const sessEx=(key,plan)=>plan.level==="new"?SESS[key][1].slice(0,5):SESS[key][1];
+function weekCount(plan){ // Übungen pro Muskelgruppe und Woche
+  const c={};MAJOR.forEach(m=>c[m]=0);
+  (SPLIT[plan.days]||SPLIT[3]).forEach(k=>sessEx(k,plan).forEach(x=>Object.entries(MUS[x]).forEach(([m,v])=>c[m]+=v)));
+  return c;
+}
+function dose(plan,goal,age){
+  const focus=plan.focus||defFocus(goal),home=plan.place==="home",cnt=weekCount(plan);
+  const minC=Math.min(...MAJOR.map(m=>cnt[m]));
+  let sets,reps,inten,tempo,rest,restMin;
+  if(focus==="muscle"){
+    sets=Math.max(2,Math.min(4,Math.ceil(10/minC)));
+    reps=home?"8–20 Wiederholungen":"6–15 Wiederholungen";
+    inten="Leichtes oder schweres Gewicht wirkt gleich gut, solange du 2–3 Wiederholungen vor dem Limit aufhörst.";
+    tempo="Gewicht in ca. 3 Sekunden kontrolliert absenken, dann zügig hoch. Das Absenken ist ein starker Wachstumsreiz.";
+    rest="ca. 2 Minuten";restMin=2;
+  }else if(focus==="strength"){
+    sets=3;reps="3–6 Wiederholungen";
+    inten=home?"Für echte Maximalkraft braucht es schwere Lasten (ab 80 % deines Maximalgewichts). Zuhause nimmst du die schwerste Variante, die du sauber 3–6 Mal schaffst. Im Studio geht das besser.":"Schwer: mindestens 80 % deines Maximalgewichts, also ein Gewicht, das du höchstens ca. 8 Mal schaffen würdest. Mach nur 3–6, dann bleiben 2–3 im Tank.";
+    if(plan.level==="new")inten="Die ersten 4 Wochen erst die Technik lernen: mittleres Gewicht, 8–10 Wiederholungen. Danach schwer werden. "+inten;
+    tempo="Kontrolliert absenken, kraftvoll hochdrücken. Kleine Übungen (Arme, Schultern, Waden) mit 8–12 Wiederholungen.";
+    rest="2–3 Minuten";restMin=2.5;
+  }else{
+    sets=2;reps="8–15 Wiederholungen";
+    inten="Mittel bis fordernd: Hör auf, wenn noch 2–3 Wiederholungen gehen würden.";
+    tempo="Ruhig und kontrolliert, ca. 2–3 Sekunden absenken.";
+    rest="1–2 Minuten";restMin=1.5;
+  }
+  const weekly={};MAJOR.forEach(m=>weekly[m]=Math.round(cnt[m]*sets));
+  const startSets=plan.level==="new"?Math.max(1,sets-1):sets;
+  const exPerSess=Math.round((SPLIT[plan.days]||SPLIT[3]).reduce((s,k)=>s+sessEx(k,plan).length,0)/plan.days);
+  const minutes=Math.round((exPerSess*sets*(0.75+restMin)+5)/5)*5;
+  const power=age>=60?"Extra für dich ab 60: Mach bei einer Übung pro Training die Aufwärtsbewegung bewusst schnell und explosiv, mit leichtem bis mittlerem Gewicht (z. B. schnell vom Stuhl aufstehen). Das hält Kraft und Gangsicherheit im Alltag.":"";
+  return{focus,sets,startSets,reps,inten,tempo,rest,weekly,minutes,power};
 }
 function cardioFor(goal){
-  return goal==="lose"||goal==="cut"?"Danach 20–30 Min. lockeres Ausdauertraining (Rad, zügig gehen, Crosstrainer).":goal==="hold"?"Zusätzlich 1–2× pro Woche 30 Min. Ausdauer, wenn du magst.":"Ausdauer nur locker halten, z. B. täglich spazieren.";
+  return goal==="lose"||goal==="cut"?"20–30 Min. lockeres Ausdauertraining nach dem Krafttraining oder an freien Tagen (Rad, zügig gehen, Crosstrainer).":goal==="hold"?"Zusätzlich 1–2× pro Woche 30 Min. Ausdauer, wenn du magst.":"Ausdauer nur locker halten, z. B. täglich spazieren.";
 }
-function sessionHtml(key,plan,goal){
-  const [name,list]=SESS[key],ex=EX[plan.place]||EX.gym,items=plan.level==="new"?list.slice(0,5):list;
-  return `<b>${esc(name)}</b><ol class="cx-ol">${items.map(k=>`<li>${esc(ex[k])}</li>`).join("")}</ol><p class="hint">${esc(setsFor(goal,plan.level))}. 1–2 Wiederholungen „im Tank“ lassen, 1–2 Min. Pause. Wenn alle Sätze sauber klappen, nächstes Mal etwas mehr Gewicht oder Wiederholungen.</p><p class="hint">${esc(cardioFor(goal))}</p>`;
+function sessionHtml(key,plan,goal,Do){
+  const ex=EX[plan.place]||EX.gym;
+  const ISO=["side","bi","tri","calf"];
+  const rep=k=>k==="core"?"20–45 Sek.":Do.focus==="strength"&&ISO.includes(k)?"8–12":Do.reps.replace(" Wiederholungen","");
+  return `<b>${esc(SESS[key][0])}</b><ol class="cx-ol">${sessEx(key,plan).map(k=>`<li>${esc(ex[k])} <span class="cx-dose">${Do.sets} × ${esc(rep(k))}</span></li>`).join("")}</ol>`;
 }
+function planHead(P,goal,Do){
+  const w=Do.weekly,low=MAJOR.filter(m=>w[m]<10);
+  const vol=Do.focus==="muscle"?(low.length?`Pro Muskelgruppe ca. ${MAJOR.map(m=>m+" "+w[m]).join(", ")} Sätze pro Woche. Für maximalen Muskelaufbau sind 10+ ideal${P.days<4?", das schaffst du leichter mit einem Training mehr pro Woche":""}.`:`Jede große Muskelgruppe bekommt 10 oder mehr Sätze pro Woche (${MAJOR.map(m=>m+" "+w[m]).join(", ")}). Das ist die Empfehlung für Muskelaufbau.`):
+    `Pro Übung ${Do.sets} Sätze, das reicht laut Leitlinien für Kraftzuwächse.`;
+  const rows=[
+    ["Häufigkeit",P.days+"× pro Woche, jede große Muskelgruppe mind. 2× pro Woche"+(P.days===2?" (das Minimum, das nachweislich wirkt)":"")+"."],
+    ["Intensität",Do.inten],
+    ["Zeit","Ca. "+Do.minutes+" Min. pro Training, Pause zwischen den Sätzen "+Do.rest+". Vorher 5 Min. aufwärmen."],
+    ["Art",(P.place==="home"?"Zuhause mit Körpergewicht und Alltagsgegenständen. Das ist laut Leitlinien genauso wirksam wie Geräte, solange es fordert.":"Grundübungen im Studio mit freien Gewichten und Maschinen.")],
+    ["Umfang",(Do.startSets<Do.sets?"Die ersten 2 Wochen "+(Do.startSets===1?"1 Satz":Do.startSets+" Sätze")+" pro Übung zum Lernen, danach "+Do.sets+". ":"")+vol],
+    ["Tempo",Do.tempo],
+    ["Steigerung","Schaffst du in allen Sätzen das obere Ende der Wiederholungen und es bleiben noch 2–3 im Tank, nimm nächstes Mal 2,5–5 % mehr Gewicht"+(P.place==="home"?" oder eine schwerere Variante":"")+". Ständiges Wechseln des Plans ist nicht nötig: Dranbleiben schlägt den perfekten Plan."]
+  ];
+  return `<dl class="cx-fitt">${rows.map(r=>`<dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd>`).join("")}</dl>${Do.power?`<p class="warn" style="background:rgba(31,77,58,.12)">${esc(Do.power)}</p>`:""}
+  <p class="hint">Ausdauer: ${esc(cardioFor(goal))}</p>`;
+}
+const SAFETY="Sicherheit: Muskelbrennen ist normal, stechender Schmerz in Gelenken oder Rücken nicht. Dann die Übung abbrechen. Saubere Technik geht immer vor Gewicht. Bei Herz-Kreislauf-Erkrankungen, Bluthochdruck, Schwangerschaft, nach Verletzungen oder Operationen vorher ärztlich abklären. Brustschmerz, Atemnot oder Schwindel: sofort aufhören.";
 
 /* ---------- Tipps des Tages ---------- */
 const TIPS=["Iss zu jeder Mahlzeit eine Portion Eiweiß (Quark, Eier, Fleisch, Fisch, Hülsenfrüchte). Das macht länger satt und schützt deine Muskeln.",
@@ -154,7 +211,13 @@ const TIPS=["Iss zu jeder Mahlzeit eine Portion Eiweiß (Quark, Eier, Fleisch, F
 "Steigere im Krafttraining langsam Gewicht oder Wiederholungen. Nur so wachsen Muskeln weiter.",
 "Dein Gewicht schwankt täglich um 1–2 kg durch Wasser und Salz. Schau auf den Trend über Wochen.",
 "Plane Snacks vor: Obst, Skyr oder Nüsse griffbereit, dann greifst du seltener zu Süßem.",
-"Öl und Butter beim Kochen mitzählen! Ein Esslöffel Öl hat schon rund 90 kcal."];
+"Öl und Butter beim Kochen mitzählen! Ein Esslöffel Öl hat schon rund 90 kcal.",
+"Du musst nicht bis zum Muskelversagen trainieren. Hör auf, wenn noch 2–3 Wiederholungen gehen würden. Das wirkt fast genauso gut und schont Gelenke.",
+"Schon 2 Krafttrainings pro Woche bringen messbar mehr Kraft und Muskeln. Regelmäßig dranbleiben ist wichtiger als der perfekte Plan.",
+"Für Muskelaufbau ist es egal, ob du leicht oder schwer trainierst, solange die letzten Wiederholungen richtig anstrengend sind.",
+"Lass das Gewicht in ca. 3 Sekunden kontrolliert runter. Diese Absenk-Phase ist ein besonders starker Reiz für deine Muskeln.",
+"Training zu Hause mit Körpergewicht oder Rucksack wirkt genauso gut wie im Studio, solange es dich fordert.",
+"Rund 60 Minuten Krafttraining pro Woche senken das Risiko, früh zu sterben, um etwa 15 Prozent. Mehr Gesundheit für zwei kurze Einheiten."];
 
 /* ---------- Oberfläche ---------- */
 const css=document.createElement("style");
@@ -178,6 +241,10 @@ css.textContent=`
 .cx-sess{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px}
 .cx-sess.next{border:2px solid var(--tom)}
 details.cx-sess{color:var(--ink);font-size:16px}details.cx-sess summary{cursor:pointer}
+.cx-dose{color:var(--mute);font-size:14px;white-space:nowrap}
+.cx-fitt{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:8px 0 0;font-size:14px}
+.cx-fitt dt{font-weight:600}.cx-fitt dd{margin:0;color:var(--mute)}
+@media(max-width:420px){.cx-fitt{grid-template-columns:1fr}.cx-fitt dd{margin-bottom:6px}}
 .cx-list{margin:8px 0 0;padding-left:20px}.cx-list li{margin:6px 0}
 .cx-inline{display:flex;gap:8px;align-items:flex-end;margin-top:8px}.cx-inline input{margin:0}.cx-inline button{flex:none}
 `;
@@ -292,24 +359,27 @@ function render(){
     <ul class="cx-list">${adv.map(a=>`<li>${esc(a)}</li>`).join("")}</ul>`;
 
   /* Trainingsplan */
-  const P=D.coach.plan;
+  const P=D.coach.plan,age=num(D.profile&&D.profile.age);
   if(!P||D.coach.editing){
-    const p=P||{days:3,place:"gym",level:"new"};
-    $("cxPlan").innerHTML=`<h2>Dein Trainingsplan</h2><p class="hint" style="margin-top:0">Passend zu deinem Ziel „${esc(GOALNAME[D.goal]||"Fit werden")}“.</p>
+    const p=P||{days:3,place:"gym",level:"new",focus:defFocus(D.goal)};
+    $("cxPlan").innerHTML=`<h2>Dein Trainingsplan</h2><p class="hint" style="margin-top:0">Aufgebaut nach den Krafttraining-Leitlinien des American College of Sports Medicine (2026). Passend zu deinem Ziel „${esc(GOALNAME[D.goal]||"Fit werden")}“.</p>
       <div class="row">
-        <div><label for="cxDays">Wie oft pro Woche?</label><select id="cxDays">${[2,3,4,5,6].map(n=>`<option value="${n}"${n==p.days?" selected":""}>${n}× pro Woche</option>`).join("")}</select></div>
+        <div><label for="cxFocus">Was willst du vor allem?</label><select id="cxFocus">${Object.entries(FOCUS).map(([k,v])=>`<option value="${k}"${k===(p.focus||defFocus(D.goal))?" selected":""}>${esc(v)}</option>`).join("")}</select></div>
+        <div><label for="cxDays">Wie oft pro Woche?</label><select id="cxDays">${[2,3,4,5,6].map(n=>`<option value="${n}"${n==p.days?" selected":""}>${n}× pro Woche${n===2?" (reicht schon)":""}</option>`).join("")}</select></div>
         <div><label for="cxPlace">Wo?</label><select id="cxPlace"><option value="gym"${p.place==="gym"?" selected":""}>Fitnessstudio</option><option value="home"${p.place==="home"?" selected":""}>Zuhause, ohne Geräte</option></select></div>
         <div><label for="cxLevel">Erfahrung</label><select id="cxLevel"><option value="new"${p.level==="new"?" selected":""}>Anfänger</option><option value="adv"${p.level==="adv"?" selected":""}>Fortgeschritten</option></select></div>
       </div>
       <div class="btns"><button class="pri" data-mkplan="1">Plan erstellen</button>${P?`<button data-cancelplan="1">Abbrechen</button>`:""}</div>`;
   }else{
-    const keys=SPLIT[P.days]||SPLIT[3],nextI=D.coach.log.length%keys.length;
+    const Do=dose(P,D.goal,age),keys=SPLIT[P.days]||SPLIT[3],nextI=D.coach.log.length%keys.length;
     const seen=new Set();
-    const order=keys.map((k,i)=>({k,i})).filter(o=>{if(seen.has(o.k))return false;seen.add(o.k);return true});
+    const order=keys.filter(k=>{if(seen.has(k))return false;seen.add(k);return true});
     $("cxPlan").innerHTML=`<h2>Dein Trainingsplan</h2>
-      <p class="hint" style="margin-top:0">${P.days}× pro Woche · ${P.place==="home"?"Zuhause":"Fitnessstudio"} · ${P.level==="new"?"Anfänger":"Fortgeschritten"}. Reihenfolge: ${esc(keys.map(k=>SESS[k][0]).join(" → "))}, dann von vorn. Immer mindestens einen Tag Pause, wenn du dieselben Muskeln trainierst.</p>
-      ${order.map(o=>keys[nextI]===o.k?`<div class="cx-sess next"><small style="color:var(--tom);font-weight:600">ALS NÄCHSTES</small><br>${sessionHtml(o.k,P,D.goal)}</div>`:`<details class="cx-sess"><summary><b>${esc(SESS[o.k][0])}</b></summary>${sessionHtml(o.k,P,D.goal).replace(/^<b>.*?<\/b>/,"")}</details>`).join("")}
-      <p class="hint">Vorher 5 Min. aufwärmen (z. B. Hampelmann, Armkreisen, leichte Kniebeugen). Saubere Technik geht vor Gewicht.</p>
+      <p class="hint" style="margin-top:0">${esc(FOCUS[Do.focus])} · ${P.days}× pro Woche · ${P.place==="home"?"Zuhause":"Fitnessstudio"} · ${P.level==="new"?"Anfänger":"Fortgeschritten"}. Reihenfolge: ${esc(keys.map(k=>SESS[k][0]).join(" → "))}, dann von vorn. Mindestens einen Tag Pause, bevor du dieselben Muskeln wieder trainierst.</p>
+      ${order.map(k=>keys[nextI]===k?`<div class="cx-sess next"><small style="color:var(--tom);font-weight:600">ALS NÄCHSTES</small><br>${sessionHtml(k,P,D.goal,Do)}</div>`:`<details class="cx-sess"><summary><b>${esc(SESS[k][0])}</b></summary>${sessionHtml(k,P,D.goal,Do).replace(/^<b>.*?<\/b>/,"")}</details>`).join("")}
+      <h2 style="margin-top:18px;font-size:17px">So trainierst du richtig</h2>
+      ${planHead(P,D.goal,Do)}
+      <p class="hint">${esc(SAFETY)}</p>
       <div class="btns"><button data-editplan="1">Plan ändern</button></div>`;
   }
 
@@ -326,7 +396,7 @@ sec.addEventListener("click",e=>{
   if(b.dataset.done){const keys=SPLIT[(C.plan||{}).days]||SPLIT[3];C.log.push({date:today(),s:keys[C.log.length%keys.length]});put("track.coach",C);render();return}
   if(b.dataset.undo){const i=C.log.map(l=>l.date).lastIndexOf(today());if(i>=0)C.log.splice(i,1);put("track.coach",C);render();return}
   if(b.dataset.kg){if(addWeight($("cxKg").value))render();else{$("cxKg").focus();$("cxKg").setCustomValidity("Bitte ein Gewicht in kg eingeben");$("cxKg").reportValidity();$("cxKg").setCustomValidity("")}return}
-  if(b.dataset.mkplan){C.plan={days:+$("cxDays").value,place:$("cxPlace").value,level:$("cxLevel").value,created:today()};delete C.editing;put("track.coach",C);render();$("cxPlan").scrollIntoView({behavior:"smooth"});return}
+  if(b.dataset.mkplan){C.plan={focus:$("cxFocus").value,days:+$("cxDays").value,place:$("cxPlace").value,level:$("cxLevel").value,created:today()};delete C.editing;put("track.coach",C);render();$("cxPlan").scrollIntoView({behavior:"smooth"});return}
   if(b.dataset.editplan){C.editing=true;put("track.coach",C);render();return}
   if(b.dataset.cancelplan){delete C.editing;put("track.coach",C);render();return}
 });

@@ -54,6 +54,9 @@ const css = `
 #v-body3d .b3-thumbs figure{margin:0;flex:0 0 76px;text-align:center;font-size:12px;color:var(--mute)}
 #v-body3d .b3-thumbs img{width:76px;height:100px;object-fit:cover;border-radius:10px;display:block}
 #v-body3d .b3-thumbs button{border:0;background:none;color:var(--tom);font:inherit;font-size:12px;cursor:pointer;padding:2px}
+#v-body3d .b3-sl{display:grid;grid-template-columns:130px 1fr 58px;gap:8px;align-items:center;font-size:14px;margin:6px 0}
+#v-body3d .b3-sl input{width:100%;accent-color:var(--green)}
+#v-body3d .b3-sl output{font-size:13px;color:var(--mute);text-align:right}
 #v-body3d .b3-note{font-size:13px;color:var(--mute);margin:8px 0 0}
 `;
 const style = document.createElement("style"); style.textContent = css; document.head.appendChild(style);
@@ -64,7 +67,7 @@ sec.innerHTML = `
 <div class="card">
   <h2>Dein 3D-Ich</h2>
   <div class="b3-demo" id="b3Demo" hidden><span>Beispiel: 125 kg mit Bauch zu 84 kg mit Sixpack. Nicht deine Daten.</span><button class="b3-btn" id="b3DemoEnd">Beenden</button></div>
-  <div class="b3-modes" role="group" aria-label="Ansicht">
+  <div class="b3-modes" id="b3Mode" role="group" aria-label="Ansicht">
     <button data-m="now" aria-pressed="true">Jetzt</button>
     <button data-m="cmp" aria-pressed="false">Vorher / Nachher</button>
     <button data-m="goal" aria-pressed="false">Mein Ziel</button>
@@ -83,8 +86,16 @@ sec.innerHTML = `
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="b3-btn" id="b3DemoBtn">Beispiel ansehen</button></div>
   </div>
   <details style="margin-top:12px"><summary>Wie entsteht die Figur?</summary>
-    <p>Die Figur wird aus deinen Zahlen berechnet: Größe und Geschlecht aus „Mein Bedarf“, dazu Gewicht, Körperfett und Umfänge (Bauch, Brust, Hüfte, Arm, Oberschenkel). Fehlt etwas, wird es geschätzt (Körperfett nach der Deurenberg-Formel aus BMI und Alter), das ist dann mit ≈ markiert. Je mehr du misst, desto genauer passt die Figur. Bauchmuskeln werden sichtbar, wenn dein Körperfett niedrig genug ist (Männer etwa unter 15 %, Frauen unter 22 %). Ein Foto wird nicht in 3D umgewandelt: Das braucht spezielle KI-Programme auf einem Server, und dein Foto würde dein Handy verlassen. Deshalb bleiben deine Fotos privat und dienen nur dem Vorher/Nachher-Vergleich.</p>
+    <p>Die Figur ist ein echtes 3D-Menschenmodell (MakeHuman, frei nutzbar). Es wird aus deinen Zahlen geformt: Geschlecht, Größe, Gewicht, Körperfett und Umfänge (Bauch, Brust, Hüfte, Arm, Oberschenkel). Fehlt ein Wert, wird er geschätzt (Körperfett nach der Deurenberg-Formel aus BMI und Alter) und mit ≈ markiert. Unter „Figur anpassen“ kannst du jedes Körperteil selbst einstellen, damit die Figur dir ähnlicher wird. Ein Foto wird nicht in 3D umgewandelt: Das bräuchte spezielle KI auf einem Server, und dein Foto müsste dein Handy verlassen. Deshalb bleiben deine Fotos privat und dienen nur dem Vorher/Nachher-Vergleich.</p>
   </details>
+</div>
+<div class="card" id="b3Adj">
+  <h2>Figur anpassen</h2>
+  <p class="b3-note" style="margin-top:0">Stell die Figur so ein, dass sie aussieht wie du. Deine Einstellungen bleiben bei jeder Veränderung erhalten.</p>
+  <div class="b3-modes" id="b3Sex" role="group" aria-label="Geschlecht"><button data-s="m">Mann</button><button data-s="w">Frau</button></div>
+  <div class="b3-modes" id="b3HairT" role="group" aria-label="Haare"><button data-h="1">Kurze Haare</button><button data-h="0">Glatze</button></div>
+  <div id="b3Sliders"></div>
+  <button class="b3-btn" id="b3Reset" style="margin-top:10px">Alles zurücksetzen</button>
 </div>
 <div class="card" id="b3Quick" hidden>
   <h2>Werte eintragen</h2>
@@ -131,12 +142,15 @@ if (nav) {
 addEventListener("track:view", e => { e.detail === "body3d" ? show() : hide(); });
 
 /* ---------- Daten ---------- */
+let adj = get("track.body3d.adjust", {}) || {};
+let showHair = get("track.body3d.hair", true);
 let demo = false, mode = "now", skin = get("track.body3d.skin", 1);
 const SKINS = ["#f3d4bd", "#e2b896", "#c69072", "#9a6648", "#6b4430"];
 
 function profile() {
   const p = get("track.profile", {}) || {};
-  return { sex: p.sex === "w" ? "w" : "m", hcm: clamp(pos(p.hgt) || 178, 130, 220), age: clamp(pos(p.age) || 30, 14, 90), wgt: pos(p.wgt), bf: pos(p.bf), tw: pos(p.tw) };
+  const sx = adj.sex || p.sex;
+  return { sex: sx === "w" ? "w" : "m", hcm: clamp(pos(p.hgt) || 178, 130, 220), age: clamp(pos(p.age) || 30, 14, 90), wgt: pos(p.wgt), bf: pos(p.bf), tw: pos(p.tw) };
 }
 
 function series() {
@@ -175,17 +189,22 @@ function complete(e, pr) {
   const lean = kg * (1 - bf / 100), ffmi = lean / (h * h);
   const M = clamp((ffmi - (m ? 18 : 14.5)) / 7, 0, 1);
   const H = pr.hcm, d = bf - (m ? 15 : 25);
-  const g = (k, f) => { if (e[k]) return e[k]; est[k] = 1; return f; };
-  const waist = g("waist", m ? H * (0.45 + 0.011 * d) : H * (0.43 + 0.009 * d));
-  const hip = g("hip", m ? 0.53 * H + 0.55 * d : 0.58 * H + 0.7 * d);
-  const chest = g("chest", m ? 0.53 * H + 10 * M + 0.45 * d : 0.52 * H + 0.35 * d);
-  const arm = g("arm", m ? 29 + 9 * M + 0.35 * d : 27 + 0.3 * d);
-  const thigh = g("thigh", m ? 53 + 8 * M + 0.5 * d : 56 + 0.55 * d);
-  return { m, h, kg, bf, M, waist: clamp(waist, 50, 200), hip: clamp(hip, 60, 200), chest: clamp(chest, 60, 200), arm: clamp(arm, 18, 70), thigh: clamp(thigh, 35, 110), est, date: e.date };
+  const base = {
+    waist: m ? H * (0.45 + 0.011 * d) : H * (0.43 + 0.009 * d),
+    hip: m ? 0.53 * H + 0.55 * d : 0.58 * H + 0.7 * d,
+    chest: m ? 0.53 * H + 10 * M + 0.45 * d : 0.52 * H + 0.35 * d,
+    arm: m ? 29 + 9 * M + 0.35 * d : 27 + 0.3 * d,
+    thigh: m ? 53 + 8 * M + 0.5 * d : 56 + 0.55 * d
+  };
+  const meas = {}, o = { m, h, kg, bf, M, ffmi, est, date: e.date, base, meas };
+  for (const k in base) { if (e[k]) meas[k] = e[k]; else est[k] = 1; o[k] = e[k] || base[k]; }
+  return o;
 }
 function mix(a, b, t) {
   const o = { m: a.m, h: a.h, est: t >= .999 ? b.est : t <= .001 ? a.est : Object.assign({}, a.est, b.est), date: t < .5 ? a.date : b.date };
-  ["kg", "bf", "M", "waist", "hip", "chest", "arm", "thigh"].forEach(k => o[k] = lerp(a[k], b[k], t));
+  ["kg", "bf", "M", "ffmi", "waist", "hip", "chest", "arm", "thigh"].forEach(k => o[k] = lerp(a[k], b[k], t));
+  o.base = {}; o.meas = {};
+  for (const k in a.base) { o.base[k] = lerp(a.base[k], b.base[k], t); if (a.meas[k] || b.meas[k]) o.meas[k] = lerp(a.meas[k] || a.base[k], b.meas[k] || b.base[k], t); }
   return o;
 }
 function goalOf(p, tw) {
@@ -201,7 +220,7 @@ let THREE = null, renderer, scene, camera, root, loading = null, running = false
 
 async function load() {
   if (THREE) return true;
-  if (!loading) loading = import("./vendor/three.module.min.js").then(m => { THREE = m; init(); return true; }).catch(err => { $("b3Load").textContent = "3D konnte nicht geladen werden. Dein Gerät oder Browser unterstützt vielleicht kein WebGL."; console.error(err); return false; });
+  if (!loading) loading = Promise.all([import("./vendor/three.module.min.js"), loadModel()]).then(([m]) => { THREE = m; init(); return true; }).catch(err => { $("b3Load").textContent = "3D konnte nicht geladen werden. Dein Gerät oder Browser unterstützt vielleicht kein WebGL."; console.error(err); return false; });
   return loading;
 }
 
@@ -257,149 +276,163 @@ function loop() {
   requestAnimationFrame(loop);
 }
 
-function dispose(o) { o.traverse(c => { if (c.geometry) c.geometry.dispose(); if (c.material) c.material.dispose(); }); }
+function dispose(o) { o.traverse(c => { if (c.geometry) c.geometry.dispose(); }); }
 
-/* Hermite-Interpolation über ungleichmäßig verteilte Stützstellen */
-function interp(keys, y, idx) {
-  const n = keys.length;
-  if (y <= keys[0][0]) return keys[0][idx];
-  if (y >= keys[n - 1][0]) return keys[n - 1][idx];
-  let i = 0; while (keys[i + 1][0] < y) i++;
-  const k0 = keys[i], k1 = keys[i + 1], dy = k1[0] - k0[0], t = (y - k0[0]) / dy;
-  const tan = j => { const a = keys[Math.max(0, j - 1)], b = keys[Math.min(n - 1, j + 1)]; return (b[idx] - a[idx]) / (b[0] - a[0]); };
-  const m0 = tan(i) * dy, m1 = tan(i + 1) * dy, t2 = t * t, t3 = t2 * t;
-  return (2 * t3 - 3 * t2 + 1) * k0[idx] + (t3 - 2 * t2 + t) * m0 + (-2 * t3 + 3 * t2) * k1[idx] + (t3 - t2) * m1;
+/* ---------- Menschliches Modell (MakeHuman-Basismodell, CC0) ---------- */
+let MODEL = null;
+async function loadModel() {
+  const r = await fetch("body3d-model.bin.gz");
+  if (!r.ok) throw new Error("Modell nicht gefunden");
+  let buf = await r.arrayBuffer();
+  const u8 = new Uint8Array(buf, 0, 2);
+  if (u8[0] === 0x1f && u8[1] === 0x8b) buf = await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+  const dv = new DataView(buf), hl = dv.getUint32(0, true);
+  const hdr = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl)));
+  let o = 4 + hl;
+  const base = new Float32Array(buf, o, hdr.nv * 3); o += hdr.nv * 12;
+  let ni = 0; for (const g in hdr.groups) ni += hdr.groups[g][1];
+  const index = new Uint16Array(buf, o, ni); o += ni * 2; if (o % 4) o += 2;
+  const T = {};
+  hdr.targets.forEach(t => {
+    const idx = new Uint16Array(buf, o, t.n); o += t.n * 2; if (t.n % 2) o += 2;
+    const d = new Int16Array(buf, o, t.n * 3); o += t.n * 6;
+    T[t.name] = { idx, d, s: t.s };
+  });
+  // Ruhepose-Infos: Höhe, Bereiche für Unterwäsche, Augen
+  let minY = 1e9, maxY = -1e9;
+  for (let i = 0; i < hdr.nv; i++) { const y = base[i * 3 + 1]; if (y < minY) minY = y; if (y > maxY) maxY = y; }
+  const eye = new Set();
+  ["helper-l-eye", "helper-r-eye"].forEach(g => { const [s, c] = hdr.groups[g]; for (let i = s; i < s + c; i++) eye.add(index[i]); });
+  MODEL = { hdr, base, index, T, minY, maxY, eye };
 }
-const ell = (C, r) => { const a = C / 100 / (Math.PI * (1 + r)); return [a, a * r]; };
 
-function buildFigure(p) {
-  const T = THREE, H = p.h, s = H / 1.8, m = p.m;
-  const F = clamp((p.bf - (m ? 10 : 18)) / 28, 0, 1.4), M = p.M;
-  const skinC = new T.Color(SKINS[skin] || SKINS[1]), cloth = new T.Color(m ? 0x1f4d3a : 0x2f3d5a);
-  const skinMat = new T.MeshStandardMaterial({ color: skinC, roughness: .62, metalness: 0 });
-  const clothMat = new T.MeshStandardMaterial({ color: cloth, roughness: .85 });
-  const g = new T.Group();
-
-  // Rumpf: Querschnitte aus Umfängen
-  const [hipA, hipB] = ell(p.hip, m ? .70 : .74);
-  const [waA, waB] = ell(p.waist, (m ? .70 : .68) + .28 * F);
-  const [chA, chB] = ell(p.chest, m ? .66 + .05 * M : .70);
-  const sw = (m ? .205 : .182) * s * (1 + .13 * M) + .025 * F * s;
-  const belly = waB * (.38 * Math.max(0, F - .25) + (m ? .04 : .03));
-  const pecs = m ? .01 * s * (.3 + M) * (1 - .5 * clamp(F, 0, 1)) : 0;
-  // [y, halbe Breite, Tiefe hinten, Tiefe vorne]
-  const keys = [
-    [.465, hipA * .80, hipB * .82, hipB * .78],
-    [.52, hipA, hipB * 1.04, hipB * .96],
-    [.565, lerp(hipA, waA, .55), lerp(hipB, waB, .5) * .95, lerp(hipB, waB, .5) + belly * 1.15],
-    [.61, waA, waB * .92, waB + belly],
-    [.665, lerp(waA, chA, .5), lerp(waB, chB, .55) * .95, lerp(waB + belly * .6, chB, .5)],
-    [.725, chA, chB * .98, chB + pecs],
-    [.78, Math.max(chA * .98, sw * .95), chB * .9, chB * .85 + pecs * .6],
-    [.81, sw * .93, chB * .68, chB * .58],
-    [.832, sw * .6, .065 * s + .01 * F * s, .06 * s + .01 * F * s],
-    [.848, .062 * s + .01 * F * s, .055 * s + .01 * F * s, .052 * s + .01 * F * s]
-  ];
-  const RINGS = 44, SEG = 40, pos = [], col = [], idx = [];
-  const shortsTop = m ? .55 : .545, braLo = .69, braHi = .765;
-  for (let i = 0; i <= RINGS; i++) {
-    const y = lerp(keys[0][0], keys[keys.length - 1][0], i / RINGS);
-    const a = interp(keys, y, 1), bb = interp(keys, y, 2), bf = interp(keys, y, 3);
-    const c = y < shortsTop || (!m && y > braLo && y < braHi) ? cloth : skinC;
-    for (let j = 0; j < SEG; j++) {
-      const th = j / SEG * Math.PI * 2, sx = Math.sin(th), cz = Math.cos(th);
-      const ex = Math.sign(sx) * Math.pow(Math.abs(sx), .85), ez = Math.sign(cz) * Math.pow(Math.abs(cz), .85);
-      pos.push(a * ex, y * H, (cz >= 0 ? bf : bb) * ez);
-      col.push(c.r, c.g, c.b);
-    }
-  }
-  for (let i = 0; i < RINGS; i++) for (let j = 0; j < SEG; j++) {
-    const a = i * SEG + j, b = i * SEG + (j + 1) % SEG, c = a + SEG, d = b + SEG;
-    idx.push(a, c, b, b, c, d);
-  }
-  // Deckel oben und unten
-  const top = pos.length / 3; pos.push(0, keys[keys.length - 1][0] * H, 0); col.push(skinC.r, skinC.g, skinC.b);
-  const bot = pos.length / 3; pos.push(0, keys[0][0] * H, 0); col.push(cloth.r, cloth.g, cloth.b);
-  for (let j = 0; j < SEG; j++) { const n = (j + 1) % SEG; idx.push(top, RINGS * SEG + j, RINGS * SEG + n); idx.push(bot, n, j); }
-  const tg = new T.BufferGeometry();
-  tg.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
-  tg.setAttribute("color", new T.Float32BufferAttribute(col, 3));
-  tg.setIndex(idx); tg.computeVertexNormals();
-  g.add(new T.Mesh(tg, new T.MeshStandardMaterial({ vertexColors: true, roughness: .65 })));
-  const frontZ = y => interp(keys, y, 3), halfW = y => interp(keys, y, 1);
-
-  // Bauchmuskeln (Sixpack), Brust
-  const absV = clamp(((m ? 16 : 23) - p.bf) / 8, 0, 1) * (.6 + .4 * M);
-  if (absV > .02) {
-    [.585, .628, .672].forEach((y, r) => [-1, 1].forEach(sd => {
-      const b = new T.Mesh(new T.SphereGeometry(1, 16, 12), skinMat);
-      const w = halfW(y) * .3;
-      b.scale.set(w, .021 * s, (.004 + .006 * absV) * s);
-      b.position.set(sd * w * 1.08, y * H, frontZ(y) - .003 * s);
-      g.add(b);
-    }));
-  }
-  if (m && M > .05 && F < .75) {
-    [-1, 1].forEach(sd => {
-      const b = new T.Mesh(new T.SphereGeometry(1, 20, 14), skinMat);
-      b.scale.set(chA * .4, .042 * s, (.006 + .01 * M) * s * (1 - .5 * clamp(F, 0, 1)));
-      b.position.set(sd * chA * .44, .735 * H, frontZ(.735) - .006 * s);
-      g.add(b);
-    });
-  }
-  if (!m) {
-    const r = (.047 + .001 * clamp(p.bf - 20, -8, 25)) * s;
-    [-1, 1].forEach(sd => {
-      const b = new T.Mesh(new T.SphereGeometry(r, 20, 16), clothMat);
-      b.scale.set(1, .9, .75); b.position.set(sd * chA * .4, .728 * H, frontZ(.728) - r * .4);
-      g.add(b);
-    });
-  }
-
-  // Beine
-  const thR = p.thigh / 100 / (2 * Math.PI), calfR = (m ? .058 : .054) * s + .0007 * (p.bf - 15) * s + .006 * M * s;
-  const legPts = [[0, 0], [.03, .006], [.035, .03], [.033, .055], [calfR * .7 / s, .1], [calfR / s, .19], [calfR * .82 / s, .25], [(thR * .62) / s, .285], [(thR * .85) / s, .37], [thR / s, .45], [thR * .98 / s, .5], [0, .52]]
-    .map(([r, y]) => new T.Vector2(r * s, y * H));
-  const shortPts = [[0, .38], [thR * 1.08 / s, .38], [thR * 1.1 / s, .45], [thR * 1.08 / s, .52], [0, .53]]
-    .map(([r, y]) => new T.Vector2(r * s, y * H));
-  const legX = Math.max(hipA * .5, thR * 1.02);
-  [-1, 1].forEach(sd => {
-    const leg = new T.Mesh(new T.LatheGeometry(legPts, 28), skinMat); leg.position.x = sd * legX; g.add(leg);
-    const sh = new T.Mesh(new T.LatheGeometry(shortPts, 28), clothMat); sh.position.x = sd * legX; g.add(sh);
-    const foot = new T.Mesh(new T.SphereGeometry(1, 16, 10), skinMat);
-    foot.scale.set(.04 * s, .025 * s, .11 * s); foot.position.set(sd * legX, .02 * s, .05 * s); g.add(foot);
+/* Gewichte der MakeHuman-Ziele aus Geschlecht, Muskeln, Gewicht, Größe usw. */
+const tri = v => [v < .5 ? 1 - 2 * v : 0, v < .5 ? 2 * v : 2 - 2 * v, v > .5 ? 2 * v - 1 : 0];
+const MU = ["minmuscle", "averagemuscle", "maxmuscle"], WE = ["minweight", "averageweight", "maxweight"];
+function weights(q) {
+  const w = [], add = (n, x) => { if (x > 1e-4 && MODEL.T[n]) w.push([MODEL.T[n], x]); };
+  const G = [["male", q.g], ["female", 1 - q.g]], mw = tri(q.U), ww = tri(q.W);
+  G.forEach(([g, gw]) => {
+    ["african", "asian", "caucasian"].forEach(r => add(`race-${r}-${g}`, gw / 3));
+    MU.forEach((m, i) => WE.forEach((x, j) => add(`u-${g}-${m}-${x}`, gw * mw[i] * ww[j])));
+    WE.forEach((x, j) => { add(`h-${g}-${x}-minheight`, gw * ww[j] * Math.max(0, 1 - 2 * q.Hh)); add(`h-${g}-${x}-maxheight`, gw * ww[j] * Math.max(0, 2 * q.Hh - 1)); });
   });
+  MU.forEach((m, i) => WE.forEach((x, j) => { const f = (1 - q.g) * mw[i] * ww[j]; add(`b-${m}-${x}-mincup`, f * Math.max(0, 1 - 2 * q.cup)); add(`b-${m}-${x}-maxcup`, f * Math.max(0, 2 * q.cup - 1)); }));
+  for (const k in q.d) { const v = clamp(q.d[k], -1, 1); if (v > 0) add(k + "-incr", v); else if (v < 0) add(k + "-decr", -v); }
+  return w;
+}
 
-  // Arme
-  const upR = p.arm / 100 / (2 * Math.PI), foreR = upR * (.78 - .06 * F);
-  const L = .345;
-  const armPts = [[0, 0], [.022, .006], [.028, .03], [.026, .075], [.02, .095], [foreR * .75 / s, .11], [foreR / s, .165], [foreR * .82 / s, .2], [upR * .85 / s, .215], [upR / s, .27], [(upR * 1.08 + .006 * M) / s, .32], [(upR * .9) / s, L - .005], [0, L]]
-    .map(([r, y]) => new T.Vector2(r * s, y * H));
-  [-1, 1].forEach(sd => {
-    const arm = new T.Group(); arm.position.set(sd * (sw * .9 + upR * .25), .8 * H, 0);
-    const mesh = new T.Mesh(new T.LatheGeometry(armPts, 24), skinMat); mesh.position.y = -L * H; arm.add(mesh);
-    arm.rotation.z = sd * (.1 + .12 * F + .05 * M); g.add(arm);
-    const delt = new T.Mesh(new T.SphereGeometry(1, 18, 14), skinMat);
-    const dr = upR * 1.02 + .006 * M * s;
-    delt.scale.set(dr, dr * 1.15, dr * 1.05); delt.position.set(sd * (sw * .88), .79 * H, 0); g.add(delt);
-  });
+/* Einstellbare Körperteile: Name, Ziel, Beschriftung */
+const ADJ = [
+  ["muscle", "Muskeln allgemein"], ["belly", "Bauch"], ["waist", "Taille"], ["pecs", "Brustmuskeln"], ["bust", "Brust"],
+  ["shoulders", "Schulterbreite"], ["vshape", "V-Form Rücken"], ["delt", "Schultermuskeln"], ["arm", "Oberarme"], ["forearm", "Unterarme"],
+  ["hips", "Hüfte"], ["butt", "Po"], ["thigh", "Oberschenkel"], ["calf", "Waden"], ["neck", "Hals"], ["dneck", "Doppelkinn"], ["legs", "Beinlänge"]
+];
 
-  // Hals und Kopf
-  const neckR = (.054 + .008 * M + .012 * F) * s;
-  const neck = new T.Mesh(new T.CylinderGeometry(neckR * .92, neckR, .055 * H, 20), skinMat); neck.position.y = .858 * H; g.add(neck);
-  const head = new T.Mesh(new T.SphereGeometry(.112 * s, 32, 24), skinMat);
-  head.scale.set(.84 + .05 * F, 1.08, .96 + .03 * F); head.position.set(0, .932 * H, .008 * s); g.add(head);
-  const hair = new T.Mesh(new T.SphereGeometry(.114 * s, 32, 16, 0, Math.PI * 2, 0, Math.PI * .48), new T.MeshStandardMaterial({ color: 0x2a211b, roughness: .9 }));
-  hair.scale.copy(head.scale); hair.position.copy(head.position); hair.position.y += .006 * s; hair.position.z -= .006 * s; hair.rotation.x = -.25; g.add(hair);
-  const nose = new T.Mesh(new T.SphereGeometry(.014 * s, 10, 8), skinMat); nose.scale.set(.8, 1.2, 1); nose.position.set(0, .925 * H, .113 * s); g.add(nose);
+function morphParams(p) {
+  const m = p.m, A = k => clamp(+adj[k] || 0, -1, 1);
+  // Starkes Übergewicht erhöht die fettfreie Masse, ohne dass man trainierter aussieht: herausrechnen
+  const bmi = p.kg / (p.h * p.h), ff = p.ffmi - Math.max(0, bmi - 25) * .35;
+  const U = clamp((m ? (ff - 16) / 8 : (ff - 13) / 7) + A("muscle") * .4, 0, 1);
+  const W = clamp(m ? (p.bf < 15 ? (p.bf - 5) / 20 : .5 + (p.bf - 15) / 46) : (p.bf < 25 ? (p.bf - 12) / 26 : .5 + (p.bf - 25) / 40), 0, 1);
+  const Hh = clamp(.5 + (p.h * 100 - (m ? 178 : 165)) / 50, 0, 1);
+  const lean = clamp(((m ? 14 : 21) - p.bf) / 8, 0, 1);
+  const d = {};
+  const dev = k => p.meas && p.meas[k] ? clamp((p.meas[k] / p.base[k] - 1) * 4, -.8, .8) : 0;
+  d.belly = (m ? clamp((p.bf - 20) / 14, 0, 1) : clamp((p.bf - 32) / 16, 0, 1) * .6) - lean * .5 + A("belly");
+  d.waist = dev("waist") + A("waist");
+  d.hips = dev("hip") + A("hips");
+  d.bust = (m ? 0 : dev("chest")) + A("bust");
+  d.pecs = (m ? lean * .5 + U * .4 + dev("chest") * .5 : 0) + A("pecs");
+  d.arm = dev("arm") + A("arm");
+  d.thigh = dev("thigh") + A("thigh");
+  d.armmus = lean * U * .8; d.legmus = lean * U * .6; d.calfmus = lean * .4;
+  d.vshape = (m ? U * .3 : 0) + A("vshape");
+  ["shoulders", "delt", "calf", "neck", "dneck", "butt", "legs"].forEach(k => d[k] = (d[k] || 0) + A(k));
+  d.foremus = A("forearm") + lean * .3;
+  // Starkes Übergewicht: mehr Volumen an Rumpf, Taille, Armen und Beinen, als die Grundform allein zeigt
+  const ob = clamp((bmi - 27) / 10, 0, 1);
+  d.waist += ob * .8; d.torsod = ob * .6; d.torsow = ob * .3; d.hips += ob * .3;
+  d.armfat = ob * .7; d.legfat = ob * .6; d.forefat = ob * .4; d.calffat = ob * .3; d.belly += ob * .3;
+  d.dneck += m ? clamp((p.bf - 30) / 15, 0, .7) : clamp((p.bf - 38) / 15, 0, .6);
+  return { g: m ? 1 : 0, U, W, Hh, cup: clamp(.5 + A("bust") * .5, 0, 1), d };
+}
 
-  return g;
+function blend(q, out) {
+  const B = MODEL.base; out.set(B);
+  for (const [t, x] of weights(q)) {
+    const k = t.s * x, idx = t.idx, d = t.d;
+    for (let i = 0; i < idx.length; i++) { const o = idx[i] * 3, j = i * 3; out[o] += d[j] * k; out[o + 1] += d[j + 1] * k; out[o + 2] += d[j + 2] * k; }
+  }
+  return out;
+}
+
+const POOL = [];
+function restAttr() {
+  const M = MODEL;
+  if (M.rest) return M.rest;
+  const B = M.base, n = M.hdr.nv, r = new Float32Array(n * 3), H = M.maxY - M.minY;
+  for (let i = 0; i < n; i++) { r[i * 3] = (B[i * 3 + 1] - M.minY) / H; r[i * 3 + 1] = Math.abs(B[i * 3]); r[i * 3 + 2] = B[i * 3 + 2]; }
+  return M.rest = r;
+}
+function figure(i) {
+  if (POOL[i]) return POOL[i];
+  const T = THREE, M = MODEL, g = new T.BufferGeometry();
+  g.setAttribute("position", new T.BufferAttribute(new Float32Array(M.hdr.nv * 3), 3));
+  g.setAttribute("color", new T.BufferAttribute(new Float32Array(M.hdr.nv * 3).fill(1), 3));
+  g.setAttribute("rest", new T.BufferAttribute(restAttr(), 3));
+  g.setIndex(new T.BufferAttribute(M.index, 1));
+  const gr = M.hdr.groups;
+  g.addGroup(gr.body[0], gr.body[1], 0);
+  g.addGroup(gr["helper-l-eye"][0], gr["helper-l-eye"][1] + gr["helper-r-eye"][1], 1);
+  const U = { uCloth: { value: new T.Color() }, uHair: { value: new T.Color(0x2a211b) }, uTop: { value: 0 }, uHairOn: { value: 1 } };
+  const skinM = new T.MeshPhysicalMaterial({ roughness: .55, sheen: .35, sheenRoughness: .8, sheenColor: new T.Color(0xffd8c8) });
+  // Kleidung und Haare werden im Shader aus der Ruhepose-Position gefärbt: saubere Kanten, die sich mit dem Körper mitverformen
+  skinM.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, U);
+    sh.vertexShader = "attribute vec3 rest;\nvarying vec3 vRest;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvRest = rest;");
+    sh.fragmentShader = "uniform vec3 uCloth;uniform vec3 uHair;uniform float uTop;uniform float uHairOn;\nvarying vec3 vRest;\n" + sh.fragmentShader.replace("#include <color_fragment>", `#include <color_fragment>
+      float y = vRest.x, ax = vRest.y, z = vRest.z;
+      float shorts = step(.392, y) * step(y, .553 + .004 * ax) * step(ax, 2.3);
+      float top = uTop * step(.668, y) * step(y, .732) * step(ax, 1.75);
+      float hair = uHairOn * step(.905, y) * step(z, (y - .905) * 30. - .25);
+      diffuseColor.rgb = mix(diffuseColor.rgb, uCloth, max(shorts, top));
+      diffuseColor.rgb = mix(diffuseColor.rgb, uHair, hair);`);
+  };
+  const eyeM = new T.MeshStandardMaterial({ vertexColors: true, roughness: .15 });
+  const mesh = new T.Mesh(g, [skinM, eyeM]);
+  const grp = new T.Group(); grp.add(mesh);
+  return POOL[i] = { grp, mesh, g, skinM, U };
+}
+
+function paint(F, p) {
+  const M = MODEL, col = F.g.attributes.color.array, P = F.g.attributes.position.array;
+  F.skinM.color.set(SKINS[skin] || SKINS[1]);
+  F.U.uCloth.value.set(p.m ? 0x1f4d3a : 0x2f3d5a);
+  F.U.uTop.value = p.m ? 0 : 1;
+  F.U.uHairOn.value = showHair ? 1 : 0;
+  // Augen: vorderste Punkte dunkel (Iris), Rest weiß
+  let ezMax = -1e9; M.eye.forEach(i => { ezMax = Math.max(ezMax, P[i * 3 + 2]); });
+  M.eye.forEach(i => { const c = P[i * 3 + 2] > ezMax - .09 ? [.23, .16, .11] : [.95, .94, .92]; col.set(c, i * 3); });
+  F.g.attributes.color.needsUpdate = true;
+}
+
+function update(F, p) {
+  const P = F.g.attributes.position.array;
+  blend(morphParams(p), P);
+  let minY = 1e9, maxY = -1e9;
+  for (let i = 1; i < P.length; i += 3) { if (P[i] < minY) minY = P[i]; if (P[i] > maxY) maxY = P[i]; }
+  F.g.attributes.position.needsUpdate = true;
+  F.g.computeVertexNormals(); F.g.computeBoundingSphere();
+  paint(F, p);
+  const k = p.h / (maxY - minY);
+  F.mesh.scale.setScalar(k); F.mesh.position.y = -minY * k;
 }
 
 /* ---------- Darstellung ---------- */
 let cache = null;
 function data() {
-  const pr = demo ? demoProfile : profile();
+  const pr = demo ? Object.assign({}, demoProfile, adj.sex ? { sex: adj.sex } : {}) : profile();
   const raw = series();
   const pts = raw.map(e => complete(e, pr));
   return { pr, raw, pts };
@@ -422,12 +455,13 @@ function render() {
   const goalBtn = sec.querySelector('[data-m=goal]');
   goalBtn.hidden = !pr.tw;
   if (mode === "goal" && !pr.tw) mode = "now";
-  sec.querySelectorAll(".b3-modes button").forEach(b => b.setAttribute("aria-pressed", b.dataset.m === mode));
+  $("b3Mode").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.m === mode));
+  adjUI();
   const msg = [];
   if (!pts.length) {
     $("b3Empty").hidden = false; $("b3Time").hidden = true; $("b3Stats").innerHTML = ""; $("b3Tags").innerHTML = "";
     $("b3Msg").textContent = "Trag dein Gewicht ein (hier oder unter „Mein Bedarf“), dann erscheint deine Figur.";
-    if (root) { root.children.slice().forEach(c => { root.remove(c); dispose(c); }); }
+    if (root) root.children.slice().forEach(c => root.remove(c));
     return;
   }
   $("b3Empty").hidden = demo || raw.length >= 2;
@@ -458,15 +492,15 @@ function render() {
   $("b3Tags").innerHTML = figs.map(([p, l]) => `<span><b>${esc(l)}</b><br>${p.date && p.date !== "Ziel" ? esc(deDate(p.date)) + " · " : ""}${fmt(p.kg)} kg</span>`).join("");
 
   if (!THREE) return;
-  root.children.slice().forEach(c => { root.remove(c); dispose(c); });
+  root.children.slice().forEach(c => root.remove(c));
   figCount = figs.length;
   const maxH = Math.max(...figs.map(f => f[0].h));
   figs.forEach(([p], i) => {
-    const f = buildFigure(p);
-    f.scale.setScalar(1.8 / maxH);
-    f.position.x = figs.length > 1 ? (i ? .5 : -.5) : 0;
-    f.rotation.y = rotY;
-    root.add(f);
+    const F = figure(i); update(F, p);
+    F.grp.scale.setScalar(1.8 / maxH);
+    F.grp.position.x = figs.length > 1 ? (i ? .5 : -.5) : 0;
+    F.grp.rotation.y = rotY;
+    root.add(F.grp);
   });
   frame(); camera.updateProjectionMatrix();
 }
@@ -480,7 +514,7 @@ async function show() {
 function hide() { running = false; }
 // Wenn index.html ein generisches view() hat, übernimmt das Event "track:view" das Umschalten.
 
-sec.querySelector(".b3-modes").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; mode = b.dataset.m; if (mode === "cmp") autoRot = true; render(); });
+$("b3Mode").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; mode = b.dataset.m; if (mode === "cmp") autoRot = true; render(); });
 $("b3Range").addEventListener("input", render);
 $("b3DemoBtn").onclick = () => { demo = true; mode = "cmp"; $("b3Range").value = 1000; render(); };
 $("b3DemoEnd").onclick = () => { demo = false; mode = "now"; render(); };
@@ -502,6 +536,28 @@ $("b3Save").onclick = () => {
   $("b3Kg").value = $("b3Bf").value = $("b3W").value = "";
   $("b3Range").value = 1000; render();
 };
+
+
+/* ---------- Figur anpassen ---------- */
+let rq = 0;
+const rerender = () => { if (!rq) rq = requestAnimationFrame(() => { rq = 0; render(); }); };
+const pctTxt = v => v === 0 ? "normal" : (v > 0 ? "+" : "") + v + " %";
+function adjUI() {
+  const pr = profile(), sx = demo ? (adj.sex || "m") : pr.sex;
+  $("b3Sex").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.s === sx));
+  $("b3HairT").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", (b.dataset.h === "1") === !!showHair));
+  $("b3Sliders").querySelectorAll("input").forEach(i => { const v = Math.round((+adj[i.name] || 0) * 100); i.value = v; i.nextElementSibling.textContent = pctTxt(v); });
+}
+$("b3Sliders").innerHTML = ADJ.map(([k, l]) => `<label class="b3-sl"><span>${esc(l)}</span><input type="range" name="${k}" min="-100" max="100" step="5" value="0"><output>normal</output></label>`).join("");
+$("b3Sliders").addEventListener("input", e => {
+  const i = e.target; if (!i.name) return;
+  adj[i.name] = +i.value / 100; set("track.body3d.adjust", adj);
+  i.nextElementSibling.textContent = pctTxt(+i.value); rerender();
+});
+$("b3Sex").onclick = e => { const b = e.target.closest("button"); if (!b) return; adj.sex = b.dataset.s; set("track.body3d.adjust", adj); adjUI(); render(); };
+$("b3HairT").onclick = e => { const b = e.target.closest("button"); if (!b) return; showHair = b.dataset.h === "1"; set("track.body3d.hair", showHair); adjUI(); render(); };
+$("b3Reset").onclick = () => { adj = {}; set("track.body3d.adjust", adj); showHair = true; set("track.body3d.hair", true); adjUI(); render(); };
+adjUI();
 
 /* ---------- Fotos (IndexedDB, bleiben auf dem Gerät) ---------- */
 let dbP = null;
@@ -540,3 +596,4 @@ $("b3File").onchange = async e => {
   } catch (err) { console.error(err); $("b3Cmp").innerHTML = `<p class="b3-note">Das Foto konnte nicht gespeichert werden.</p>`; }
 };
 })();
+
