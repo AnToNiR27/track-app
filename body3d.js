@@ -109,6 +109,7 @@ sec.innerHTML = `
   <h2>Figur anpassen</h2>
   <p class="b3-note" style="margin-top:0">Stell die Figur so ein, dass sie aussieht wie du. Deine Einstellungen bleiben bei jeder Veränderung erhalten.</p>
   <div class="b3-modes" id="b3Sex" role="group" aria-label="Geschlecht"><button data-s="m">Mann</button><button data-s="w">Frau</button></div>
+  <div class="b3-modes" id="b3Style" role="group" aria-label="Stil"><button data-st="3d">Stil: 3D-Comic</button><button data-st="2d">Stil: Zeichnung</button></div>
   <div class="b3-modes" id="b3Pose" role="group" aria-label="Pose"><button data-p="1">Pose: Bizeps zeigen</button><button data-p="0">Pose: Stehen</button></div>
   <div class="b3-modes" id="b3HairT" role="group" aria-label="Frisur"><button data-h="short">Kurz</button><button data-h="normal">Normal</button><button data-h="curly">Locken</button><button data-h="long">Lang</button><button data-h="none">Glatze</button></div>
   <div class="b3-skin" id="b3HairC"><span>Haarfarbe</span></div>
@@ -160,7 +161,7 @@ if (nav) {
 addEventListener("track:view", e => { e.detail === "body3d" ? show() : hide(); });
 
 /* ---------- 2D-Comic-Figur (Standard) ---------- */
-const USE2D = true;
+let USE2D = get("track.body3d.style", "3d") === "2d";
 let fig2d = null;
 function loadFig2d() {
   if (window.TrackFigure) return Promise.resolve(true);
@@ -178,6 +179,7 @@ function fig2dParams(p) {
     skin: SKINS[skin] || SKINS[1], hair: hairStyle(m), hairColor: hairColor(), mods };
 }
 
+window.TrackBody3D = { setView(r) { rotY = r; autoRot = false; } };
 /* ---------- Daten ---------- */
 let adj = get("track.body3d.adjust", {}) || {};
 let showHair = true;
@@ -274,8 +276,8 @@ function init() {
   $("b3Load").hidden = true;
   scene = new THREE.Scene();
   camera = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
-  scene.add(new THREE.AmbientLight(0xffffff, .9));
-  const key = new THREE.DirectionalLight(0xffffff, 2.4); key.position.set(1.2, 2.2, 3); scene.add(key);
+  scene.add(new THREE.AmbientLight(0xffffff, .85));
+  const key = new THREE.DirectionalLight(0xffffff, 2.5); key.position.set(-1.8, 2.4, 2.4); scene.add(key);
   const floor = new THREE.Mesh(new THREE.CircleGeometry(1.6, 48), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .08 }));
   floor.rotation.x = -Math.PI / 2; scene.add(floor);
   root = new THREE.Group(); scene.add(root);
@@ -419,7 +421,7 @@ const POOL = [];
 let RAMP = null;
 function toonRamp() {
   if (RAMP) return RAMP;
-  RAMP = new THREE.DataTexture(new Uint8Array([95, 95, 95, 255, 175, 175, 175, 255, 255, 255, 255, 255]), 3, 1, THREE.RGBAFormat);
+  RAMP = new THREE.DataTexture(new Uint8Array([100, 100, 100, 255, 165, 165, 165, 255, 255, 255, 255, 255]), 3, 1, THREE.RGBAFormat);
   RAMP.minFilter = RAMP.magFilter = THREE.NearestFilter; RAMP.needsUpdate = true;
   return RAMP;
 }
@@ -484,7 +486,7 @@ function figure(i) {
       float pecY = .697 + .018 * ax * ax;
       float pecL = (1. - step(.0055, abs(y - pecY))) * step(.08, ax) * step(ax, 1.25) * front * uPec;
       float stern = (1. - step(.03, ax)) * step(.70, y) * step(y, .755) * front * uPec;
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.36, .2, .13), .75 * clamp(max(max(absL, pecL), stern), 0., 1.) * (1. - max(shorts, top)));
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.24, .14, .09), .85 * clamp(max(max(absL, pecL), stern), 0., 1.) * (1. - max(shorts, top)));
       // Adern an Unterarmen und Bizeps (Comic), nur bei wenig Körperfett
       vec3 rp = vec3(ax, y * 16.66, z);
       float fa = smoothstep(.35, .7, vArm.y), ua = smoothstep(.55, .85, vArm.x) * step(ax, 2.9);
@@ -508,7 +510,7 @@ function figure(i) {
   const mesh = new T.Mesh(g, [skinM, eyeM]);
   // Comic-Umriss: Rückseite leicht nach außen geschoben, schwarz
   const lineM = new T.MeshBasicMaterial({ color: 0x1a1410, side: T.BackSide });
-  lineM.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\ntransformed += normalize(normal) * .07;"); };
+  lineM.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\ntransformed += normalize(normal) * .09;"); };
   const hideM = new T.MeshBasicMaterial({ visible: false });
   const line = new T.Mesh(g, [lineM, hideM]);
   const grp = new T.Group(); grp.add(mesh); grp.add(line);
@@ -720,7 +722,8 @@ function render() {
 }
 
 async function show() {
-  if (USE2D) { sec.hidden = false; $("b3Pose").hidden = true; render(); renderPhotos(); if (await loadFig2d()) render(); else $("b3Load").textContent = "Figur konnte nicht geladen werden."; return; }
+  if (USE2D) { sec.hidden = false; running = false; if (renderer) renderer.domElement.hidden = true; $("b3Svg").hidden = false; $("b3Pose").hidden = true; render(); renderPhotos(); if (await loadFig2d()) render(); else $("b3Load").textContent = "Figur konnte nicht geladen werden."; return; }
+  $("b3Svg").hidden = true; $("b3Pose").hidden = false; $("b3Hint").hidden = false; if (renderer) renderer.domElement.hidden = false;
   if (running) { render(); return; }
   sec.hidden = false;
   render(); renderPhotos();
@@ -763,6 +766,7 @@ function adjUI() {
   $("b3HairT").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.h === hairStyle(sx === "m")));
   $("b3HairC").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.c === (adj.hairColor || "braun")));
   $("b3Pose").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", (b.dataset.p === "1") === !!posing));
+  $("b3Style").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", (b.dataset.st === "2d") === USE2D));
   $("b3Sliders").querySelectorAll("input").forEach(i => { const v = Math.round((+adj[i.name] || 0) * 100); i.value = v; i.nextElementSibling.textContent = pctTxt(v); });
 }
 $("b3Sliders").innerHTML = ADJ.map(([k, l]) => `<label class="b3-sl"><span>${esc(l)}</span><input type="range" name="${k}" min="-100" max="100" step="5" value="0"><output>normal</output></label>`).join("");
@@ -775,6 +779,7 @@ $("b3Sex").onclick = e => { const b = e.target.closest("button"); if (!b) return
 $("b3HairT").onclick = e => { const b = e.target.closest("button"); if (!b) return; adj.hair = b.dataset.h; set("track.body3d.adjust", adj); adjUI(); render(); };
 Object.keys(HAIRC).forEach(c => { const b = document.createElement("button"); b.style.background = HAIRC[c]; b.dataset.c = c; b.title = b.ariaLabel = "Haarfarbe " + c; $("b3HairC").appendChild(b); });
 $("b3HairC").onclick = e => { const b = e.target.closest("button"); if (!b) return; adj.hairColor = b.dataset.c; set("track.body3d.adjust", adj); adjUI(); render(); };
+$("b3Style").onclick = e => { const b = e.target.closest("button"); if (!b) return; USE2D = b.dataset.st === "2d"; set("track.body3d.style", USE2D ? "2d" : "3d"); $("b3Load").hidden = USE2D ? !!window.TrackFigure : !!THREE; adjUI(); show(); };
 $("b3Pose").onclick = e => { const b = e.target.closest("button"); if (!b) return; posing = b.dataset.p === "1"; set("track.body3d.pose", posing); adjUI(); render(); };
 $("b3Reset").onclick = () => { adj = {}; set("track.body3d.adjust", adj); adjUI(); render(); };
 adjUI();
