@@ -65,7 +65,7 @@ input,select{font:16px Inter,sans-serif;width:100%;min-height:44px;padding:8px 1
 .sbar{display:flex;gap:8px}.sbar button{flex:none}.sbar input{flex:1;margin:0;min-height:50px;font-size:17px;border-radius:12px}.sbar button{min-height:50px}
 .stores{display:flex;gap:6px;overflow-x:auto;margin:12px -4px 0;padding:0 4px 2px;scrollbar-width:none}.stores::-webkit-scrollbar{display:none}
 .stores button{flex:none;min-height:36px;font-size:14px;border-radius:999px;padding:0 13px}.stores button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
-.big2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.big2 button{min-height:54px;font-size:16px}
+.big2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.big2 .span2{grid-column:1/-1}.btnlike.big{min-height:56px;font-size:17px}.big2 button{min-height:54px;font-size:16px}
 .linkbtn{border:0;background:none;color:var(--blue);min-height:36px;padding:0;margin-top:6px;font-size:14px}
 .res .prod{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;padding:8px 10px;min-height:60px}
 .prod img,.prod .ph{width:44px;height:44px;border-radius:8px;object-fit:cover;background:var(--soft)}
@@ -137,6 +137,11 @@ nav button[aria-current=true]{color:var(--wine);border-top-color:var(--wine);fon
 #v-diary:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) 300px;column-gap:14px;align-items:start}
 #v-diary>*{grid-column:1}#v-diary>.side{grid-column:2;grid-row:1/span 8;position:sticky;top:12px}
 .side .strip{flex-direction:column;overflow:visible;max-height:none}.side .strip button{width:100%}}
+.mealimg{display:block;width:100%;max-height:260px;object-fit:cover;border-radius:12px;margin-top:4px;background:var(--soft)}
+.mgrid{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;max-height:210px;overflow:auto}.mgrid button{min-height:38px;font-size:14px;border-radius:999px;padding:0 12px}
+.mgrid button[aria-pressed=true],.seg button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:6px}.seg button{padding:0 4px;font-size:14px}
+.mealres{margin-top:14px;background:var(--soft);border-radius:12px;padding:12px 14px}.mealres b{display:block;font:600 34px 'Source Serif 4',Georgia,serif;color:var(--wine);line-height:1.1}.mealres small{color:var(--mute);font-size:13.5px}
 details{margin-top:12px;font-size:14px;color:var(--mute)}
 </style>
 </head>
@@ -149,10 +154,23 @@ details{margin-top:12px;font-size:14px;color:var(--mute)}
   <div class="card hero">
     <div class="sbar"><input id="q" type="search" enterkeyhint="search" placeholder="Produkt, Marke oder Barcode" aria-label="Produkt suchen"><button id="qBtn" aria-label="Suchen">Suchen</button></div>
     <div class="stores" id="stores" aria-label="Laden wählen"></div>
-    <div class="big2"><button class="pri" id="scanBtn">Barcode scannen</button><button id="dishBtn">Eigenes Gericht</button></div>
+    <div class="big2"><label class="photo span2"><span class="btnlike pri big">Essen fotografieren</span><input type="file" id="mealPhoto" accept="image/*" capture="environment" aria-label="Essen fotografieren"></label><button id="scanBtn">Barcode scannen</button><button id="dishBtn">Eigenes Gericht</button></div>
     <div class="msg" id="msg"></div>
     <div class="res" id="res"></div>
     <button class="linkbtn" id="manualBtn">Werte selbst eingeben</button>
+  </div>
+
+  <div class="card" id="meal" hidden>
+    <div class="formtop"><h2>Foto-Schätzung</h2><button class="x" id="mealClose" aria-label="Schließen">×</button></div>
+    <img id="mealImg" alt="Dein Essen" class="mealimg">
+    <label for="mealQ" style="margin-top:12px">Was ist auf dem Foto?</label>
+    <input id="mealQ" placeholder="Gericht suchen, z. B. Döner, Nudeln, Salat">
+    <div class="mgrid" id="mealList"></div>
+    <label style="margin-top:12px">Wie groß ist die Portion?</label>
+    <div class="seg" id="mealSize"><button data-f=".7">Klein</button><button data-f="1" aria-pressed="true">Normal</button><button data-f="1.4">Groß</button><button data-f="1.8">Sehr groß</button></div>
+    <div class="mealres" id="mealRes"></div>
+    <div class="btns"><button class="pri" id="mealUse">Übernehmen</button><button id="mealAsk">Genauer: Claude schätzen lassen</button></div>
+    <p class="hint" id="mealHint">Die Schätzung rechnet absichtlich etwas mehr (+15 %, aufgerundet), damit du nicht zu wenig zählst.</p>
   </div>
 
   <div class="card" id="recipe" hidden>
@@ -341,8 +359,9 @@ details{margin-top:12px;font-size:14px;color:var(--mute)}
   <button data-v="need">Mein Bedarf</button>
 </nav>
 
-<script src="vendor/zxing-library.min.js?v=1210d"></script>
-<script src="fastfood.js?v=1210d"></script>
+<script src="vendor/zxing-library.min.js?v=1210e"></script>
+<script src="fastfood.js?v=1210e"></script>
+<script src="meals.js?v=1210e"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -783,6 +802,37 @@ $("rSave").onclick=()=>{
   qtab="rec";renderQuick();fill({...r,grams:portion||total,portion,pack:total,src:"Rezept"});msg("Gericht gespeichert. Du findest es unter „Gerichte“.");$("form").scrollIntoView({behavior:"smooth",block:"start"});
 };
 $("save").addEventListener("click",()=>setTimeout(renderQuick));
+/* ---------- Foto vom Essen: Schätzung ---------- */
+const DISHES=(window.MEALS||[]).map(m=>({name:m[0],g:m[1],k:m[2],p:m[3],c:m[4],f:m[5]}));
+let mealFile=null,mealSel=null,mealF=1,mealUrl="";
+const mealCalc=()=>{if(!mealSel)return null;const g=Math.round(mealSel.g*mealF),k=Math.ceil(mealSel.k*mealF*1.15/10)*10;return{g,k,p:mealSel.p*mealF*1.15,c:mealSel.c*mealF*1.15,f:mealSel.f*mealF*1.15}};
+function mealRender(){
+  const q=lc($("mealQ").value.trim()),list=DISHES.filter(m=>!q||lc(m.name).includes(q));
+  $("mealList").innerHTML=list.map(m=>`<button data-n="${esc(m.name)}" aria-pressed="${mealSel===m}">${esc(m.name)}</button>`).join("")||`<p class="hint">Nicht in der Liste. Lass Claude schätzen oder such das Produkt oben.</p>`;
+  $("mealSize").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.f===mealF));
+  const r=mealCalc();$("mealUse").disabled=!r;
+  $("mealRes").innerHTML=r?`<small>${esc(mealSel.name)}, ca. ${esc(int(r.g))} g</small><b>ca. ${esc(int(r.k))} kcal</b><small>Eiweiß ${esc(fmt(r.p))} g · Kohlenhydrate ${esc(fmt(r.c))} g · Fett ${esc(fmt(r.f))} g</small>`:`<small>Tippe auf das Gericht, das am besten passt.</small>`;
+}
+$("mealPhoto").addEventListener("change",e=>{
+  const f=e.target.files[0];e.target.value="";if(!f)return;mealFile=f;if(mealUrl)URL.revokeObjectURL(mealUrl);mealUrl=URL.createObjectURL(f);
+  $("mealImg").src=mealUrl;mealSel=null;mealF=1;$("mealQ").value="";$("meal").hidden=false;$("form").hidden=true;mealRender();
+  $("meal").scrollIntoView({behavior:"smooth",block:"start"});
+});
+$("mealQ").addEventListener("input",mealRender);
+$("mealList").onclick=e=>{const b=e.target.closest("button[data-n]");if(!b)return;mealSel=DISHES.find(m=>m.name===b.dataset.n);mealRender()};
+$("mealSize").onclick=e=>{const b=e.target.closest("button[data-f]");if(!b)return;mealF=+b.dataset.f;mealRender()};
+$("mealClose").onclick=()=>{$("meal").hidden=true};
+$("mealUse").onclick=()=>{const r=mealCalc();if(!r)return;const size={".7":"klein","1":"normal","1.4":"groß","1.8":"sehr groß"}[String(mealF)]||"";
+  fill({name:mealSel.name+" ("+size+", Foto-Schätzung)",grams:r.g,kcal:r.k/r.g*100,p:r.p/r.g*100,c:r.c/r.g*100,f:r.f/r.g*100,src:"Foto-Schätzung"});$("fG").value=r.g;calc();
+  $("meal").hidden=true;msg("Prüfen und „Ins Tagebuch“ tippen.");$("form").scrollIntoView({behavior:"smooth",block:"start"})};
+$("mealAsk").onclick=async()=>{
+  const t="Schätze bitte die Kalorien und Nährwerte (Eiweiß, Kohlenhydrate, Fett) für das Essen auf dem Foto. Lieber etwas zu viel als zu wenig schätzen. Nenne die Portion in Gramm und am Ende eine Zeile: „Gesamt: … kcal“."+(mealSel?" Ich glaube, es ist: "+mealSel.name+".":"");
+  try{if(mealFile&&navigator.canShare&&navigator.canShare({files:[mealFile]})){await navigator.share({files:[mealFile],text:t});$("mealHint").textContent="Wähle im Teilen-Menü die Claude-App. Die geschätzten kcal trägst du danach unten bei „Name, Nährwerte, Datum ändern“ ein.";return}}catch(e){if(e&&e.name==="AbortError")return}
+  try{await navigator.clipboard.writeText(t)}catch(e){}
+  const u="https://claude.ai/new?q="+encodeURIComponent(t);const w=window.open(u,"_blank");if(!w)location.href=u;
+  $("mealHint").textContent="Claude wird geöffnet. Hänge dort dein Foto an (Büroklammer). Die Frage ist schon eingefügt bzw. kopiert.";
+};
+
 /* ---------- Tagebuch: Leiste „Schnell hinzufügen“ ---------- */
 let stab="recent",slist=[],lastAdd=null;
 function renderStrip(){
@@ -802,13 +852,13 @@ $("strip").onclick=e=>{
 $("undoBtn").onclick=()=>{if(!lastAdd)return;entries=entries.filter(x=>x.id!==lastAdd);save();render();renderQuick();renderStrip();lastAdd=null;$("undo").hidden=true};
 window.addEventListener("track:view",e=>{if(e.detail==="diary")renderStrip()});
 
-$("day").value=today();resetForm();need();healthHash();renderQuick();setDish(dish,true);renderStrip();$("ver").textContent="Version 10.12.2026 d";
+$("day").value=today();resetForm();need();healthHash();renderQuick();setDish(dish,true);renderStrip();$("ver").textContent="Version 10.12.2026 e";
 }
 </script>
-<script src="body.js?v=1210d"></script>
-<script src="habits.js?v=1210d"></script>
-<script src="coach.js?v=1210d"></script>
-<script src="askclaude.js?v=1210d"></script>
-<script src="body3d.js?v=1210d"></script>
+<script src="body.js?v=1210e"></script>
+<script src="habits.js?v=1210e"></script>
+<script src="coach.js?v=1210e"></script>
+<script src="askclaude.js?v=1210e"></script>
+<script src="body3d.js?v=1210e"></script>
 </body>
 </html>
