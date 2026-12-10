@@ -1,6 +1,6 @@
 /* Level-Spiel: Deine Ziele als Jump-'n'-Run-Level. Ziel erreicht = Level geschafft, danach neues Ziel ab diesem Tag.
    Die Spielfigur läuft nach deiner Kalorien-Bilanz: Abnehmen = Defizit sammeln, Zunehmen = Überschuss sammeln
-   (1 kg ≈ 7.700 kcal). Jeder fertige Tag mit Tagebuch-Einträgen zählt: Verbrauch (Bedarf) minus Gegessenes.
+   (1 kg = 7.000 kcal = 1 Level). Jeder fertige Tag mit Tagebuch-Einträgen zählt: Verbrauch (Bedarf) minus Gegessenes.
    Fortschrittsfotos sind ein eigener Bereich und bleiben auf dem Gerät (IndexedDB "track-photos").
    Daten: localStorage "track.goals" = [{id, start, startKg, target, reached, endKg, kcal}] */
 (() => {
@@ -16,7 +16,7 @@ const de = s => { const [y, m, d] = String(s).split("-"); return d + "." + m + "
 const num = v => { const n = parseFloat(String(v ?? "").replace(",", ".")); return isFinite(n) && n > 0 ? n : null; };
 const days = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
 const int = n => Math.round(n).toLocaleString("de-DE");
-const KG = 7700;
+const KG = 7000, LV = 7000; // 7.000 kcal = 1 kg = 1 Level
 
 /* ---------- Oberfläche ---------- */
 const css = `
@@ -38,6 +38,17 @@ const css = `
 #v-level .lv-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
 #v-level .lv-stats div{background:var(--bg);border-radius:12px;padding:8px 10px;font-size:13px;color:var(--mute)}
 #v-level .lv-stats b{display:block;font-size:17px;color:var(--ink)}
+#v-level .lv-av{margin-top:12px;border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+#v-level .lv-av summary{font-weight:700;cursor:pointer}
+#v-level .lv-avbox{display:flex;gap:14px;align-items:center;margin-top:10px;flex-wrap:wrap}
+#v-level .lv-avbox svg{width:96px;height:96px;flex:none;background:linear-gradient(#8fd3f7,#c9eefc);border-radius:14px}
+#v-level #lvAvOpts{flex:1 1 200px;display:grid;gap:10px}
+#v-level .lv-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--mute)}
+#v-level .lv-row>span{flex:0 0 100%;font-weight:600}
+#v-level .lv-row button{min-height:34px;padding:4px 12px;border-radius:999px;font-size:14px}
+#v-level .lv-row button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#v-level .lv-row .sw{width:32px;height:32px;min-height:0;padding:0;border-radius:50%;border:2px solid rgba(0,0,0,.2)}
+#v-level .lv-row .sw[aria-pressed="true"]{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--ink);background:inherit}
 #v-level .lv-today{margin:6px 0 0;font-size:13px;color:var(--mute)}
 #v-level .lv-addrow{display:flex;gap:8px;align-items:end;flex-wrap:wrap}
 #v-level .lv-addrow>div{flex:1 1 140px}
@@ -72,9 +83,10 @@ sec.innerHTML = `
   <div class="lv-map" id="lvMap" aria-label="Levelkarte"></div>
   <div class="lv-stats" id="lvStats"></div>
   <div class="btns"><button id="lvEdit">Ziel ändern</button></div>
+  <details class="lv-av" id="lvAv"><summary>Deine Spielfigur anpassen</summary><div class="lv-avbox"><svg id="lvAvPrev" viewBox="-34 -36 68 66" aria-hidden="true"></svg><div id="lvAvOpts"></div></div></details>
   <details style="margin-top:10px"><summary>So funktioniert das Spiel</summary>
-    <p>Jedes Ziel ist ein Level. Du gibst ein Zielgewicht ein, daraus rechnet die App, wie viele Kalorien du dafür brauchst (1 kg ≈ 7.700 kcal). Willst du abnehmen, sammelst du Defizit: jeder Tag, an dem du weniger isst als du verbrauchst, bringt deine Figur nach vorne. Willst du zunehmen, sammelst du Überschuss: jeder Tag, an dem du mehr isst als du verbrauchst, bringt sie nach vorne. Isst du in die falsche Richtung, läuft sie zurück.</p>
-    <p>Gezählt werden fertige Tage mit Einträgen im Tagebuch, der heutige Tag also erst ab morgen. Tage ohne Einträge zählen nicht. Deinen Verbrauch nimmt die App aus „Mein Bedarf“. Unterwegs liegen Münzen bei 25, 50 und 75 %. Erreichst du die Fahne, ist das Level geschafft, und du setzt ab diesem Tag ein neues Ziel.</p>
+    <p>Jedes Level sind 7.000 kcal, das ist ungefähr 1 kg. Du gibst ein Zielgewicht ein, und die App rechnet aus, wie viele Level das sind (5 kg = 5 Level = 35.000 kcal). Willst du abnehmen, sammelst du Defizit: jeder Tag, an dem du weniger isst als du verbrauchst, bringt deine Figur nach vorne. Willst du zunehmen, sammelst du Überschuss: jeder Tag, an dem du mehr isst als du verbrauchst, bringt sie nach vorne. Isst du in die falsche Richtung, läuft sie zurück.</p>
+    <p>Gezählt werden fertige Tage mit Einträgen im Tagebuch, der heutige Tag also erst ab morgen. Tage ohne Einträge zählen nicht. Deinen Verbrauch nimmt die App aus „Mein Bedarf“. Unterwegs liegen Münzen bei 25, 50 und 75 %. An jeder Fahne ist ein Level geschafft. Hast du alle Level bis zu deinem Ziel geschafft, setzt du ab diesem Tag ein neues Ziel.</p>
   </details>
 </div>
 <div class="card">
@@ -138,7 +150,7 @@ function balance(g, burn) {
 function newGoal(target, start) {
   const c = current(); if (!c) return;
   goals.push({ id: "g" + Date.now().toString(36), start: start || today(), startKg: c.kg, target, reached: null });
-  saveGoals(); set("track.game.lastP", 0);
+  saveGoals();
 }
 // Ziel erreicht, sobald die gesammelte Bilanz die nötigen kcal erreicht
 function checkReached(burn) {
@@ -165,19 +177,38 @@ function terrain(level) {
   return pts;
 }
 const groundY = (T, x) => { const i = clamp(Math.floor(x / 80), 0, 9); return T[i][1]; };
-function hero(face) {
-  // Eigene Figur „Fitti“: rundes Kerlchen mit Stirnband und Turnschuhen
-  const mouth = face === "sad" ? `<path d="M-6,4 q6,-5 12,0" fill="none" stroke="#2b1d16" stroke-width="2.4" stroke-linecap="round"/>` : face === "yay" ? `<path d="M-7,1 q7,10 14,0 z" fill="#2b1d16"/>` : `<path d="M-6,2 q6,6 12,0" fill="none" stroke="#2b1d16" stroke-width="2.4" stroke-linecap="round"/>`;
-  return `<g class="lv-legs"><rect x="-13" y="14" width="10" height="10" rx="3" fill="#2b5fd9" stroke="#1b1b2b" stroke-width="2"/><rect x="3" y="14" width="10" height="10" rx="3" fill="#2b5fd9" stroke="#1b1b2b" stroke-width="2"/>
-    <path d="M-16,26 h14 v-5 h-10 q-4,0 -4,5z M2,26 h14 q0,-5 -4,-5 h-10z" fill="#fff" stroke="#1b1b2b" stroke-width="2" stroke-linejoin="round"/></g>
-    <circle cx="0" cy="0" r="18" fill="#ff8a3d" stroke="#1b1b2b" stroke-width="2.6"/>
-    <path d="M-17,-7 q17,-7 34,0 v6 q-17,-6 -34,0z" fill="#e8304a" stroke="#1b1b2b" stroke-width="2" stroke-linejoin="round"/>
-    <path d="M16,-6 l9,-4 l-2,7z" fill="#e8304a" stroke="#1b1b2b" stroke-width="1.8" stroke-linejoin="round"/>
-    <ellipse cx="-6" cy="-1" rx="3.6" ry="4.4" fill="#fff"/><ellipse cx="7" cy="-1" rx="3.6" ry="4.4" fill="#fff"/>
-    <circle cx="-5" cy="0" r="2" fill="#1b1b2b"/><circle cx="8" cy="0" r="2" fill="#1b1b2b"/>
-    <ellipse cx="-12" cy="6" rx="3.4" ry="2" fill="#ff5f6d" opacity=".6"/><ellipse cx="13" cy="6" rx="3.4" ry="2" fill="#ff5f6d" opacity=".6"/>
-    <g transform="translate(0 8)">${mouth}</g>
-    <path d="M-17,6 q-8,2 -9,9 M17,6 q8,2 9,9" fill="none" stroke="#1b1b2b" stroke-width="2.6" stroke-linecap="round"/>`;
+const SKIN = [["#ffe0c4", "hell"], ["#f5c69a", "hell-mittel"], ["#d9a06b", "mittel"], ["#a8693d", "dunkel-mittel"], ["#6b4024", "dunkel"]];
+const HAIR = [["#1f1a17", "schwarz"], ["#5a3519", "braun"], ["#e2b84f", "blond"], ["#b8441e", "rot"], ["#c9c9c9", "grau"]];
+function avatar() {
+  const a = get("track.avatar", null) || {}, sex = a.sex || ((get("track.profile", {}) || {}).sex === "w" ? "w" : "m");
+  return { sex, skin: a.skin ?? 1, hair: a.hair ?? 1, style: a.style || (sex === "w" ? "lang" : "kurz") };
+}
+const shade = (hex, k) => "#" + [1, 3, 5].map(i => clamp(Math.round(parseInt(hex.slice(i, i + 2), 16) * k), 0, 255).toString(16).padStart(2, "0")).join("");
+function hero(face, av) {
+  // Eigene Figur: kleine Sportfigur, Junge oder Mädchen, mit Hautfarbe, Haarfarbe und Frisur nach Wahl
+  av = av || avatar();
+  const sk = SKIN[av.skin][0], hr = HAIR[av.hair][0], hd = shade(hr, .72), O = `stroke="#1b1b2b" stroke-width="2.2" stroke-linejoin="round"`;
+  const w = av.sex === "w", shirt = w ? "#e8306f" : "#2b7fd9", pants = w ? "#3b2a6b" : "#1f3b73";
+  const mouth = face === "sad" ? `<path d="M-4,-3 q4,-4 8,0" fill="none" stroke="#2b1d16" stroke-width="2" stroke-linecap="round"/>` : face === "yay" ? `<path d="M-5,-5 q5,8 10,0 z" fill="#2b1d16"/>` : `<path d="M-4,-4 q4,4 8,0" fill="none" stroke="#2b1d16" stroke-width="2" stroke-linecap="round"/>`;
+  const back = av.style === "lang" ? `<path d="M-15,-14 q-3,18 -1,30 q15,4 32,0 q2,-12 -1,-30z" fill="${hr}" ${O}/>` : "";
+  const top = av.style === "lang"
+    ? `<path d="M-15,-12 q0,-17 15,-17 q15,0 15,17 q-6,-9 -15,-9 q-4,6 -15,9z" fill="${hr}" ${O}/><path d="M-6,-24 q6,-3 12,0" stroke="${hd}" stroke-width="1.6" fill="none"/>`
+    : `<path d="M-14.5,-11 q-1,-18 14.5,-18 q15,0 14.5,18 q-4,-8 -9,-8 l-2,4 l-3,-5 q-8,0 -15,9z" fill="${hr}" ${O}/>`;
+  return `${back}<g class="lv-legs"><rect x="-9" y="14" width="7" height="8" fill="${pants}" ${O}/><rect x="2" y="14" width="7" height="8" fill="${pants}" ${O}/>
+    <path d="M-13,26 h11 v-5 h-8 q-3,0 -3,5z M2,26 h11 q0,-5 -3,-5 h-8z" fill="#fff" ${O}/></g>
+    <path d="M-10,2 q10,-4 20,0 l1,${w ? 14 : 13} h-22z" fill="${shirt}" ${O}/>${w ? `<path d="M-11,13 h22 l2,4 h-26z" fill="${shirt}" ${O}/>` : ""}
+    <path d="M-10,4 q-8,3 -9,11 M10,4 q8,3 9,11" fill="none" stroke="#1b1b2b" stroke-width="7.5" stroke-linecap="round"/><path d="M-10,4 q-8,3 -9,11 M10,4 q8,3 9,11" fill="none" stroke="${sk}" stroke-width="3.6" stroke-linecap="round"/>
+    <circle cx="-19" cy="15" r="3.4" fill="${sk}" ${O}/><circle cx="19" cy="15" r="3.4" fill="${sk}" ${O}/>
+    <circle cx="0" cy="-12" r="15" fill="${sk}" ${O}/>
+    <circle cx="-15" cy="-11" r="3" fill="${sk}" ${O}/><circle cx="15" cy="-11" r="3" fill="${sk}" ${O}/>
+    ${top}
+    <path d="M-14.5,-15 q14.5,-6 29,0 v4.5 q-14.5,-5 -29,0z" fill="#e8304a" stroke="#1b1b2b" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M14,-14 l8,-4 l-1.5,6.5z" fill="#e8304a" stroke="#1b1b2b" stroke-width="1.6" stroke-linejoin="round"/>
+    <ellipse cx="-5.5" cy="-8" rx="3" ry="3.8" fill="#fff"/><ellipse cx="5.5" cy="-8" rx="3" ry="3.8" fill="#fff"/>
+    <circle cx="-5" cy="-7.4" r="1.8" fill="#1b1b2b"/><circle cx="6" cy="-7.4" r="1.8" fill="#1b1b2b"/>
+    ${w ? `<path d="M-8.5,-12 l-2,-2 M8.5,-12 l2,-2" stroke="#1b1b2b" stroke-width="1.4" stroke-linecap="round"/>` : ""}
+    <ellipse cx="-10" cy="-3" rx="2.8" ry="1.6" fill="#ff5f6d" opacity=".55"/><ellipse cx="10" cy="-3" rx="2.8" ry="1.6" fill="#ff5f6d" opacity=".55"/>
+    <g transform="translate(0 2)">${mouth}</g>`;
 }
 function scene(level, g, p, face, coinsGot) {
   const th = THEMES[(level - 1) % THEMES.length], T = terrain(level), id = "lv" + level;
@@ -208,9 +239,9 @@ function scene(level, g, p, face, coinsGot) {
   const yf = groundY(T, X1 + 10);
   s += `<g transform="translate(${X1 + 10} ${yf})"><rect x="-6" y="-10" width="16" height="10" fill="#555"/><rect x="0" y="-150" width="4" height="142" fill="#ddd" stroke="#888"/><circle cx="2" cy="-153" r="6" fill="#ffd23f" stroke="#b07a00" stroke-width="2"/>
     <path d="M4 -146 L52 -132 L4 -118Z" fill="#e8304a" stroke="#8a1020" stroke-width="2"/><text x="20" y="-128" font-family="system-ui,sans-serif" font-weight="800" font-size="9" fill="#fff">ZIEL</text>
-    <rect x="-44" y="-206" width="92" height="38" rx="7" fill="#fff" stroke="#1b1b2b" stroke-width="2.4"/><text x="2" y="-189" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="800" font-size="13" fill="#1b1b2b">${esc(fmt(g.target))} kg</text><text x="2" y="-175" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="700" font-size="10" fill="#555">${g.target ? esc(int(need(g))) + " kcal" : ""}</text></g>`;
+    <rect x="-44" y="-206" width="92" height="38" rx="7" fill="#fff" stroke="#1b1b2b" stroke-width="2.4"/><text x="2" y="-189" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="800" font-size="13" fill="#1b1b2b">${esc(g.top)}</text><text x="2" y="-175" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="700" font-size="10" fill="#555">${esc(g.sub)}</text></g>`;
   // Figur
-  s += `<g id="lvHero"><g id="lvHeroIn" style="transform-box:fill-box;transform-origin:center bottom">${hero(face)}</g></g></svg>`;
+  s += `<g id="lvHero"><g id="lvHeroIn" data-face="${face || ""}" style="transform-box:fill-box;transform-origin:center bottom">${hero(face)}</g></g></svg>`;
   return { svg: s, T };
 }
 const heroX = p => X0 + (X1 - X0) * clamp(p, -.09, 1);
@@ -228,58 +259,68 @@ function placeHero(T, x, walking) {
 function show() {
   goals = get("track.goals", []) || [];
   const burn = burnFn();
-  const reachedNow = checkReached(burn);
+  checkReached(burn);
   const cur = current(), g = active();
-  const done = goals.filter(x => x.reached), level = done.length + 1;
-  renderMap(level); renderPhotos(); $("lvToday").textContent = "";
-  if (!cur) { $("lvScene").innerHTML = scene(1, { startKg: 0, target: 0 }, 0, "", 0).svg; $("lvHud").innerHTML = ""; overlayNeed("Trag zuerst dein Gewicht ein, dann kannst du dein erstes Ziel setzen.", "Gewicht eintragen", "body"); $("lvStats").innerHTML = ""; $("lvSay").textContent = ""; $("lvEdit").hidden = true; return; }
+  const done = goals.filter(x => x.reached), doneK = done.reduce((s, x) => s + need(x), 0);
+  renderPhotos(); $("lvToday").textContent = "";
+  const lvOf = t => Math.floor(Math.max(0, t) / LV + 1e-9) + 1;
+  if (!cur) { renderMap(1, 3); $("lvScene").innerHTML = scene(1, { top: "", sub: "" }, 0, "", 0).svg; $("lvHud").innerHTML = ""; overlayNeed("Trag zuerst dein Gewicht ein, dann kannst du dein erstes Ziel setzen.", "Gewicht eintragen", "body"); $("lvStats").innerHTML = ""; $("lvSay").textContent = ""; $("lvEdit").hidden = true; return; }
   if (!g) {
-    const last = done[done.length - 1];
-    $("lvScene").innerHTML = scene(Math.max(1, level - (last ? 1 : 0)), last || { startKg: cur.kg, target: 0 }, last ? 1 : 0, last ? "yay" : "", last ? 3 : 0).svg;
-    const T = terrain(Math.max(1, level - (last ? 1 : 0))); placeHero(T, heroX(last ? 1 : 0));
+    const last = done[done.length - 1], lv = last ? Math.max(1, Math.ceil(doneK / LV - 1e-9)) : 1;
+    renderMap(last ? lv + 1 : 1, last ? lv + 1 : 3);
+    $("lvScene").innerHTML = scene(lv, { top: last ? `${fmt(last.target)} kg` : "", sub: last ? "Ziel!" : "" }, last ? 1 : 0, last ? "yay" : "", last ? 3 : 0).svg;
+    placeHero(terrain(lv), heroX(last ? 1 : 0));
     if (last) { const h = $("lvHeroIn"); if (h) h.classList.add("jump"); }
-    $("lvHud").innerHTML = last ? `<span>Level ${level - 1} geschafft!</span>` : `<span>Level 1</span>`;
+    $("lvHud").innerHTML = last ? `<span>Ziel erreicht!</span>` : `<span>Level 1</span>`;
     overlayNewGoal(last, cur);
     $("lvStats").innerHTML = "";
-    $("lvSay").textContent = last ? `Stark! Du hast ${int(last.kcal || need(last))} kcal ${down(last) ? "Defizit" : "Überschuss"} in ${Math.max(1, days(last.start, last.reached))} Tagen gesammelt.` : "";
-    $("lvEdit").hidden = true; return;
+    $("lvSay").textContent = last ? `Stark! Du hast ${fmt(Math.abs(last.target - last.startKg))} kg Ziel geschafft: ${int(last.kcal || need(last))} kcal ${down(last) ? "Defizit" : "Überschuss"} in ${Math.max(1, days(last.start, last.reached))} Tagen.` : "";
+    $("lvEdit").hidden = true; set("track.game.lastT", doneK); return;
   }
   $("lvEdit").hidden = false;
+  const goalEnd = Math.ceil((doneK + need(g)) / LV - 1e-9);
   if (!burn) {
-    $("lvScene").innerHTML = scene(level, g, 0, "", 0).svg; placeHero(terrain(level), heroX(0));
-    $("lvHud").innerHTML = `<span>Level ${level}</span>`; $("lvStats").innerHTML = ""; $("lvSay").textContent = "";
+    const lv = lvOf(doneK); renderMap(lv, goalEnd);
+    $("lvScene").innerHTML = scene(lv, { top: `Level ${lv}`, sub: `${int(LV)} kcal` }, 0, "", 0).svg; placeHero(terrain(lv), heroX(0));
+    $("lvHud").innerHTML = `<span>Level ${lv}</span>`; $("lvStats").innerHTML = ""; $("lvSay").textContent = "";
     overlayNeed("Für die Kalorien-Bilanz braucht die App deinen Verbrauch. Füll dafür Alter, Größe und Gewicht in „Mein Bedarf“ aus.", "Bedarf ausfüllen", "need");
     return;
   }
   $("lvOver").hidden = true;
-  const b = balance(g, burn), N = need(g), lose = down(g), word = lose ? "Defizit" : "Überschuss";
-  const p = b.sum / N, coins = [.25, .5, .75].filter(k => p >= k).length;
-  const lastP = get("track.game.lastP", 0), lastLvl = get("track.game.lastLvl", level);
-  const from = lastLvl === level ? lastP : 0, back = p < from - .002, fwd = p > from + .002;
+  const b = balance(g, burn), lose = down(g), word = lose ? "Defizit" : "Überschuss";
+  const total = Math.max(doneK, doneK + b.sum), level = Math.min(lvOf(total), goalEnd);
+  const lvStart = (level - 1) * LV, lvLen = Math.min(LV, doneK + need(g) - lvStart);
+  const p = (total - lvStart) / lvLen, coins = [.25, .5, .75].filter(k => p >= k).length;
+  renderMap(level, goalEnd);
+  const lastT = get("track.game.lastT", total);
+  const from = lastT < lvStart ? 0 : lastT > lvStart + lvLen ? 1 : (lastT - lvStart) / lvLen;
+  const back = total < lastT - 5, fwd = total > lastT + 5, moved = Math.abs(total - lastT);
   const face = back ? "sad" : p >= .75 || fwd ? "yay" : "";
-  const sc = scene(level, g, p, face, coins);
+  const sc = scene(level, { top: level === goalEnd ? `${fmt(g.target)} kg` : `Level ${level}`, sub: level === goalEnd ? "Ziel" : `${int(lvLen)} kcal` }, p, face, coins);
   $("lvScene").innerHTML = sc.svg;
-  const rest = Math.max(0, N - b.sum), moved = Math.abs(b.sum - from * N);
+  const rest = Math.max(0, lvStart + lvLen - total), left = goalEnd - level;
   $("lvHud").innerHTML = `<span>Level ${level} · ${THEMES[(level - 1) % THEMES.length].n} · ● ${coins}/3</span>`;
-  $("lvSay").textContent = back ? `Ups, ${int(moved)} kcal zurück, weil du ${lose ? "mehr gegessen als verbraucht" : "weniger gegessen als verbraucht"} hast. Kein Problem, morgen geht's wieder nach vorne!`
+  const tail = left > 0 ? ` Danach noch ${left} ${left === 1 ? "Level" : "Level"} bis zu deinem Ziel von ${fmt(g.target)} kg.` : ` Das ist das letzte Level bis zu deinem Ziel von ${fmt(g.target)} kg.`;
+  $("lvSay").textContent = (back ? `Ups, ${int(moved)} kcal zurück, weil du ${lose ? "mehr" : "weniger"} gegessen als verbraucht hast. Kein Problem, morgen geht's wieder nach vorne!`
     : fwd ? `Super, ${int(moved)} kcal weiter! Noch ${int(rest)} kcal ${word} bis zur Fahne.`
-    : b.counted === 0 ? `Los geht's! Bis zur Fahne brauchst du ${int(N)} kcal ${word} (${fmt(Math.abs(g.target - g.startKg))} kg). Trag dein Essen im Tagebuch ein.`
-    : `Noch ${int(rest)} kcal ${word} bis zur Fahne. Weiter so!`;
+    : b.counted === 0 && total === doneK ? `Los geht's! Ein Level sind ${int(LV)} kcal ${word} (1 kg). Trag dein Essen im Tagebuch ein.`
+    : `Noch ${int(rest)} kcal ${word} bis zur Fahne. Weiter so!`) + (back ? "" : tail);
   const tv = Math.round(b.todayVal);
   $("lvToday").textContent = (b.todayEat ? `Heute bisher: ${int(b.todayEat)} von ${int(b.burnToday)} kcal gegessen, das wären ${tv >= 0 ? "+" : "−"}${int(Math.abs(tv))} kcal. Zählt ab morgen.` : `Heute noch nichts eingetragen. Der Tag zählt ab morgen, wenn du dein Essen einträgst.`)
     + (b.missing ? ` ${b.missing} ${b.missing === 1 ? "Tag" : "Tage"} ohne Einträge ${b.missing === 1 ? "zählt" : "zählen"} nicht.` : "");
-  $("lvStats").innerHTML = `<div>Ziel<b>${esc(fmt(g.target))} kg</b>seit ${esc(de(g.start))}</div><div>${word}<b>${b.sum < 0 ? "−" : ""}${int(Math.abs(b.sum))}</b>von ${int(N)} kcal</div><div>Geschafft<b>${Math.round(clamp(p, 0, 1) * 100)} %</b>${b.counted} ${b.counted === 1 ? "Tag" : "Tage"} gezählt</div>`;
+  $("lvStats").innerHTML = `<div>Dieses Level<b>${int(Math.max(0, total - lvStart))}</b>von ${int(lvLen)} kcal</div><div>Ziel ${esc(fmt(g.target))} kg<b>${b.sum < 0 ? "−" : ""}${int(Math.abs(b.sum))}</b>von ${int(need(g))} kcal</div><div>Bis zum Ziel<b>${left + 1} ${left ? "Level" : "Level"}</b>${b.counted} ${b.counted === 1 ? "Tag" : "Tage"} gezählt</div>`;
   // Laufen von der letzten Position zur neuen
   cancelAnimationFrame(anim);
   const x0 = heroX(from), x1 = heroX(p), t0 = performance.now(), dur = clamp(Math.abs(x1 - x0) * 4, 0, 2200);
   const step = t => { const k = dur ? clamp((t - t0) / dur, 0, 1) : 1, e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; placeHero(sc.T, x0 + (x1 - x0) * e, k < 1); if (k < 1) anim = requestAnimationFrame(step); };
   placeHero(sc.T, x0, true); anim = requestAnimationFrame(step);
-  set("track.game.lastP", p); set("track.game.lastLvl", level);
+  if (fwd && lvOf(lastT) < level) { const h = $("lvHeroIn"); if (h) h.classList.add("jump"); }
+  set("track.game.lastT", total);
 }
-function renderMap(level) {
-  const n = Math.max(level + 2, 5);
+function renderMap(level, goalEnd) {
+  const n = Math.max(level + 1, goalEnd || 0, 3);
   let h = "";
-  for (let i = 1; i <= n; i++) { if (i > 1) h += "<b></b>"; h += `<i class="${i < level ? "done" : i === level ? "cur" : ""}" title="Level ${i}">${i < level ? "✓" : i}</i>`; }
+  for (let i = 1; i <= n; i++) { if (i > 1) h += "<b></b>"; h += `<i class="${i < level ? "done" : i === level ? "cur" : ""}" title="Level ${i}${i === goalEnd ? " (Ziel)" : ""}">${i < level ? "✓" : i === goalEnd && i !== level ? "🏁" : i}</i>`; }
   $("lvMap").innerHTML = h;
   const c = $("lvMap").querySelector(".cur"); if (c) $("lvMap").scrollLeft = c.offsetLeft - 60;
 }
@@ -293,12 +334,12 @@ function overlayNewGoal(last, cur, edit) {
   const sugg = edit ? edit.target : tw && Math.abs(tw - cur.kg) >= 1 && !last ? tw : r1(cur.kg + (last && last.target > last.startKg ? 3 : -5));
   $("lvOver").hidden = false;
   $("lvOver").innerHTML = `<div>
-    <h3>${edit ? "Ziel ändern" : last ? `Level ${goals.filter(x => x.reached).length} geschafft! 🏁` : "Dein erstes Level"}</h3>
-    <p>${edit ? "Neues Zielgewicht für dieses Level." : last ? `Setz jetzt dein nächstes Ziel. Es gilt ab heute, Start ist dein aktuelles Gewicht von ${esc(fmt(cur.kg))} kg.` : `Start ist dein aktuelles Gewicht von ${esc(fmt(cur.kg))} kg. Wohin willst du?`}</p>
+    <h3>${edit ? "Ziel ändern" : last ? "Ziel geschafft! 🏁" : "Dein erstes Ziel"}</h3>
+    <p>${edit ? "Neues Zielgewicht." : last ? `Setz jetzt dein nächstes Ziel. Es gilt ab heute, Start ist dein aktuelles Gewicht von ${esc(fmt(cur.kg))} kg.` : `Start ist dein aktuelles Gewicht von ${esc(fmt(cur.kg))} kg. Wohin willst du?`}</p>
     <label for="lvT">Zielgewicht (kg)</label><input id="lvT" type="number" inputmode="decimal" step="0.5" value="${esc(sugg)}">
     <p id="lvTMsg" style="margin:8px 0 0"></p>
     <div class="btns"><button class="pri" id="lvGo">${edit ? "Speichern" : "Los geht's"}</button>${edit ? `<button id="lvCancel">Abbrechen</button>` : ""}</div></div>`;
-  const hint = () => { const t = num($("lvT").value), b0 = edit ? edit.startKg : cur.kg, d = t ? Math.abs(t - b0) : 0; $("lvTMsg").textContent = !t ? "" : d < .5 ? "Das Ziel ist zu nah an deinem Gewicht." : (t < b0 ? "Abnehmen: " + fmt(d) + " kg = " + int(d * KG) + " kcal Defizit sammeln" : "Zunehmen: " + fmt(d) + " kg = " + int(d * KG) + " kcal Überschuss sammeln") + (d > 10 ? ". Tipp: Kleinere Level (3–8 kg) machen mehr Spaß." : "."); };
+  const hint = () => { const t = num($("lvT").value), b0 = edit ? edit.startKg : cur.kg, d = t ? Math.abs(t - b0) : 0; $("lvTMsg").textContent = !t ? "" : d < .5 ? "Das Ziel ist zu nah an deinem Gewicht." : (t < b0 ? "Abnehmen: " + fmt(d) + " kg = " + Math.ceil(d - 1e-9) + " Level = " + int(d * KG) + " kcal Defizit" : "Zunehmen: " + fmt(d) + " kg = " + Math.ceil(d - 1e-9) + " Level = " + int(d * KG) + " kcal Überschuss") + (d > 10 ? ". Tipp: Kleinere Ziele (3–8 kg) machen mehr Spaß." : "."); };
   $("lvT").oninput = hint; hint();
   $("lvGo").onclick = () => {
     const t = num($("lvT").value), base = edit ? edit.startKg : cur.kg;
@@ -310,6 +351,22 @@ function overlayNewGoal(last, cur, edit) {
   };
   if (edit) $("lvCancel").onclick = () => show();
 }
+function renderAvatar() {
+  const a = avatar(), b = (k, v, label, pressed, sw) => `<button type="button" class="${sw ? "sw" : ""}" data-k="${k}" data-v="${v}" aria-pressed="${pressed}" aria-label="${esc(label)}"${sw ? ` style="background:${sw}"` : ""}>${sw ? "" : esc(label)}</button>`;
+  $("lvAvPrev").innerHTML = hero("yay", a);
+  $("lvAvOpts").innerHTML = `<div class="lv-row"><span>Figur</span>${b("sex", "m", "Junge", a.sex === "m")}${b("sex", "w", "Mädchen", a.sex === "w")}</div>
+    <div class="lv-row"><span>Haut</span>${SKIN.map((c, i) => b("skin", i, "Hautfarbe " + c[1], a.skin === i, c[0])).join("")}</div>
+    <div class="lv-row"><span>Haare</span>${HAIR.map((c, i) => b("hair", i, "Haarfarbe " + c[1], a.hair === i, c[0])).join("")}</div>
+    <div class="lv-row"><span>Frisur</span>${b("style", "kurz", "Kurz", a.style === "kurz")}${b("style", "lang", "Lang", a.style === "lang")}</div>`;
+}
+$("lvAvOpts").addEventListener("click", e => {
+  const t = e.target.closest("button[data-k]"); if (!t) return;
+  const a = avatar(), k = t.dataset.k, v = t.dataset.v;
+  if (k === "sex") { a.sex = v; a.style = v === "w" ? "lang" : "kurz"; } else a[k] = k === "style" ? v : +v;
+  set("track.avatar", a); renderAvatar();
+  const h = $("lvHeroIn"); if (h) h.innerHTML = hero(h.dataset.face || "", a);
+});
+$("lvAv").addEventListener("toggle", () => { if ($("lvAv").open) renderAvatar(); });
 $("lvEdit").onclick = () => { const g = active(), c = current(); if (g && c) overlayNewGoal(null, c, g); };
 
 /* ---------- Fortschrittsfotos (eigener Bereich, unabhängig vom Spiel) ---------- */
