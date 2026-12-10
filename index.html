@@ -89,6 +89,14 @@ nav button[aria-current=true]{color:var(--tom)}
 .lvl b{display:block;font-size:17px;margin-bottom:2px}.lvl.good{background:rgba(47,160,95,.13);border-color:rgba(47,160,95,.5)}
 .lvl.warn{background:rgba(230,160,40,.15);border-color:rgba(230,160,40,.6)}.lvl.bad{background:rgba(226,85,59,.14);border-color:rgba(226,85,59,.6)}
 .lvl ul{margin:6px 0 0;padding-left:20px}.chk{display:flex;gap:10px;align-items:center;color:var(--ink);font-size:16px;margin-top:6px}.chk input{width:22px;min-height:22px;margin:0}
+.move{margin-top:16px;border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.move h3{margin:0 0 8px;font-size:15px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.move h3 button{min-height:36px;font-size:14px;padding:0 12px}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tiles div{background:var(--bg);border-radius:10px;padding:8px 10px;font-size:13px;color:var(--mute)}
+.tiles b{display:block;font:700 22px Sora,sans-serif;color:var(--ink);white-space:nowrap}
+.move .meter{margin-top:10px;height:8px}.move .meter i{background:var(--green)}
+.move p{margin:8px 0 0;font-size:14px;color:var(--mute)}
 details{margin-top:12px;font-size:14px;color:var(--mute)}
 </style>
 </head>
@@ -167,6 +175,7 @@ details{margin-top:12px;font-size:14px;color:var(--mute)}
     <div class="total"><span id="dayLabel">Heute</span><b id="dayK">0 kcal</b></div>
     <div class="meter"><i id="bar"></i></div>
     <div class="goal" id="left"></div>
+    <div class="move" id="move"></div>
     <div id="list"></div>
     <div class="btns"><button id="addHere">+ Eintrag für diesen Tag</button></div>
   </div>
@@ -209,17 +218,18 @@ details{margin-top:12px;font-size:14px;color:var(--mute)}
     <div class="row">
       <div><label for="actDate">Tag</label><input id="actDate" type="date"></div>
       <div><label for="actSteps">Schritte</label><input id="actSteps" type="number" inputmode="numeric" placeholder="z. B. 8000"></div>
-      <div><label for="actKcal">Aktive Kalorien</label><input id="actKcal" type="number" inputmode="numeric" placeholder="z. B. 450"></div>
+      <div><label for="actKcal">Verbrannt (aktive kcal)</label><input id="actKcal" type="number" inputmode="numeric" placeholder="z. B. 450"></div>
+      <div><label for="actKm">Strecke (km)</label><input id="actKm" type="number" inputmode="decimal" step="0.1" placeholder="z. B. 6,2"></div>
     </div>
-    <p class="hint">Beide Werte findest du in der Health-App bzw. Fitness-App („Schritte“ und „Aktive Energie“).</p>
+    <p class="hint">Alle Werte findest du in der Health-App („Schritte“, „Aktive Energie“, „Gehen + Laufen (Distanz)“).</p>
     <div class="btns"><button id="actSave">Speichern</button></div>
     <div class="msg" id="actMsg"></div>
     <details><summary>Automatisch aus Apple Health holen (Kurzbefehl)</summary>
       <p>Eine Web-App darf Apple Health nicht direkt lesen. Mit der Kurzbefehle-App am iPhone geht es trotzdem mit einem Tipp:</p>
       <ol>
         <li>Kurzbefehle öffnen → „+“ → Aktion <b>„Gesundheitsproben suchen“</b>: Typ <b>Schritte</b>, Startdatum <b>heute</b>. Danach <b>„Statistiken berechnen“</b> → Summe, dann <b>„Zahl runden“</b>.</li>
-        <li>Dasselbe nochmal für <b>Aktive Energie</b>.</li>
-        <li>Aktion <b>„URL“</b>: <code>https://antonir27.github.io/track-app/#health?steps=</code><i>[gerundete Schritte]</i><code>&amp;kcal=</code><i>[gerundete Energie]</i></li>
+        <li>Dasselbe nochmal für <b>Aktive Energie</b> und für <b>Gehen + Laufen (Distanz)</b> (in km, auf 1 Nachkommastelle runden).</li>
+        <li>Aktion <b>„URL“</b>: <code>https://antonir27.github.io/track-app/#health?steps=</code><i>[gerundete Schritte]</i><code>&amp;kcal=</code><i>[gerundete Energie]</i><code>&amp;km=</code><i>[Distanz]</i></li>
         <li>Aktion <b>„URLs öffnen“</b>. Fertig, der Kurzbefehl trägt die Werte von heute ein.</li>
       </ol>
       <p>Hinweis: Der Kurzbefehl öffnet die App in Safari. Wenn du die App vom Home-Bildschirm nutzt, hat sie auf dem iPhone einen eigenen Speicher, dann trägst du die Werte besser oben von Hand ein. Eine echte iPhone-App kann Apple Health später automatisch lesen.</p>
@@ -461,7 +471,7 @@ function render(){
   const d=$("day").value,list=entries.filter(e=>e.date===d).sort((a,b)=>a.time.localeCompare(b.time));
   const bonus=sportBonus(d),sum=list.reduce((s,e)=>s+e.kcal,0),goal=num(store.get("track.goal",2200))+bonus;
   const t=today();$("dayLabel").textContent=d===t?"Heute":d===shift(t,-1)?"Gestern":parseDay(d).toLocaleDateString("de-DE",{weekday:"long",day:"numeric",month:"long"});
-  $("dayK").textContent=int(sum)+" kcal";$("bar").style.width=goal?Math.min(100,sum/goal*100)+"%":"0";
+  $("dayK").textContent=int(sum)+" kcal";moveRender(d,sum);$("bar").style.width=goal?Math.min(100,sum/goal*100)+"%":"0";
   const P=list.reduce((s,e)=>s+e.p100*e.grams/100,0);
   $("left").textContent="Ziel "+int(goal)+" kcal"+(bonus?" (inkl. "+int(bonus)+" Sport)":"")+" · "+(goal-sum>=0?"noch "+int(goal-sum):int(sum-goal)+" drüber")+" · Eiweiß "+fmt(P)+" g";
   $("list").innerHTML=!list.length?'<p class="empty">Für diesen Tag gibt es noch keine Einträge.</p>':MEALS.map(m=>{const xs=list.filter(e=>e.meal===m);if(!xs.length)return"";
@@ -517,6 +527,17 @@ function need(){
   ctx={bmr,tdee,w,sex:p.sex,goal:p.goal};evalOwn();showCur();
 }
 let ctx=null;
+function moveRender(d,eaten){
+  const a=store.get("track.activity",{})[d],pr=store.get("track.profile",{})||{},w=num(pr.wgt)||75,h=num(pr.hgt)||175;
+  if(!a||!(a.steps||a.active||a.km)){$("move").innerHTML=`<h3><span>Bewegung</span><button data-act="${esc(d)}">Eintragen</button></h3><p style="margin:0">Noch keine Schritte oder Sport für diesen Tag. Trag sie ein oder hol sie per Kurzbefehl aus Apple Health.</p>`;return}
+  const estK=!a.active&&a.steps,estKm=!a.km&&a.steps;
+  const kc=a.active||Math.round(a.steps*.04*w/70),km=a.km||Math.round(a.steps*h*.415/1000)/100;
+  $("move").innerHTML=`<h3><span>Bewegung${a.src==="Apple Health"?" · aus Apple Health":""}</span><button data-act="${esc(d)}">Ändern</button></h3>
+  <div class="tiles"><div>Schritte<b>${esc(int(a.steps||0))}</b></div><div>Strecke${estKm?" (ca.)":""}<b>${esc(fmt(km))} km</b></div><div>Verbrannt${estK?" (ca.)":""}<b>${esc(int(kc))} kcal</b></div></div>
+  <div class="meter"><i style="width:${Math.min(100,(a.steps||0)/100)}%"></i></div>
+  <p>${a.steps>=10000?"10.000 Schritte geschafft, stark!":"Noch "+esc(int(Math.max(0,10000-(a.steps||0))))+" Schritte bis 10.000."} Gegessen ${esc(int(eaten))} kcal, durch Bewegung verbrannt ${esc(int(kc))} kcal.</p>`;
+}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b)return;view("need");$("actDate").value=b.dataset.act;loadAct();$("actSteps").scrollIntoView({behavior:"smooth",block:"center"})});
 function sportBonus(d){
   if(!store.get("track.sportMode",false))return 0;
   const a=store.get("track.activity",{})[d];if(!a)return 0;
@@ -551,18 +572,18 @@ $("own").addEventListener("input",evalOwn);
 $("useOwn").onclick=()=>{const c=num($("own").value);if(!c)return;store.set("track.goal",Math.round(c));showCur();$("useOwn").textContent="Übernommen ✓";setTimeout(()=>$("useOwn").textContent="Eigenes Ziel verwenden",1500)};
 $("sportMode").checked=!!store.get("track.sportMode",false);
 $("sportMode").onchange=()=>{store.set("track.sportMode",$("sportMode").checked);need();$("actMsg").textContent=$("sportMode").checked?"Dein Grundziel wurde ohne Sport neu berechnet. Tippe oben auf „Als Tagesziel übernehmen“.":"Sport wird nicht mehr dazugerechnet. Tippe oben auf „Als Tagesziel übernehmen“."};
-function loadAct(){const a=store.get("track.activity",{})[$("actDate").value]||{};$("actSteps").value=a.steps??"";$("actKcal").value=a.active??""}
+function loadAct(){const a=store.get("track.activity",{})[$("actDate").value]||{};$("actSteps").value=a.steps??"";$("actKcal").value=a.active??"";$("actKm").value=a.km??""}
 $("actDate").value=today();loadAct();$("actDate").addEventListener("change",()=>{if(!$("actDate").value)$("actDate").value=today();loadAct()});
-function saveAct(d,steps,active,src){const all=store.get("track.activity",{});all[d]={steps:Math.round(steps),active:Math.round(active),src,at:Date.now()};store.set("track.activity",all);showCur()}
-$("actSave").onclick=()=>{saveAct($("actDate").value||today(),num($("actSteps").value),num($("actKcal").value),"manuell");$("actMsg").textContent="Gespeichert."+(store.get("track.sportMode",false)?"":" Tipp: Häkchen oben setzen, damit der Sport zum Ziel zählt.")};
+function saveAct(d,steps,active,src,km){const all=store.get("track.activity",{});all[d]={steps:Math.round(steps),active:Math.round(active),km:Math.round(num(km)*100)/100,src,at:Date.now()};store.set("track.activity",all);showCur()}
+$("actSave").onclick=()=>{saveAct($("actDate").value||today(),num($("actSteps").value),num($("actKcal").value),"manuell",$("actKm").value);$("actMsg").textContent="Gespeichert."+(store.get("track.sportMode",false)?"":" Tipp: Häkchen oben setzen, damit der Sport zum Ziel zählt.")};
 function healthHash(){
   const h=location.hash;if(!h.startsWith("#health"))return;
   const q=new URLSearchParams(h.split("?")[1]||""),clean=v=>num(String(v||"").split(",")[0].replace(/[.\s]/g,""));
-  const st=clean(q.get("steps")),kc=clean(q.get("kcal"));
+  const st=clean(q.get("steps")),kc=clean(q.get("kcal")),km=num(String(q.get("km")||"").replace(",","."));
   history.replaceState(null,"",location.pathname+location.search);
-  if(!st&&!kc)return;
-  saveAct(today(),st,kc,"Apple Health");$("actDate").value=today();loadAct();view("need");
-  $("actMsg").textContent="Aus Apple Health übernommen: "+int(st)+" Schritte, "+int(kc)+" kcal Sport.";
+  if(!st&&!kc&&!km)return;
+  saveAct(today(),st,kc,"Apple Health",km);$("actDate").value=today();loadAct();view("need");
+  $("actMsg").textContent="Aus Apple Health übernommen: "+int(st)+" Schritte, "+int(kc)+" kcal verbrannt"+(km?", "+fmt(km)+" km":"")+".";view("diary");
 }
 window.addEventListener("hashchange",healthHash);
 PF.forEach(k=>$(k).addEventListener("input",need));$("goals").addEventListener("change",need);
