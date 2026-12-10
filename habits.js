@@ -38,6 +38,8 @@ function alcByDay(){
 }
 function addDrink(name,ml,vol,k100,date){
   const e=get("track.entries",[])||[],now=Date.now(),kAlc=ml*vol/100*ETH*7;
+  const same=e.find(x=>isAlc(x)&&x.date===date&&x.name==="🍺 "+name+" ("+fmt(vol)+" %)");
+  if(same&&window.TrackApp&&TrackApp.changeQty){TrackApp.changeQty(same.id,1);return}
   if(!k100)k100=ml?kAlc/ml*100:0;
   const c100=Math.max(0,(k100-kAlc/ml*100)/4);
   e.push({id:"e"+now.toString(36)+Math.random().toString(36).slice(2,6),name:"🍺 "+name+" ("+fmt(vol)+" %)",grams:ml,kcal100:Math.round(k100*10)/10,p100:0,c100:Math.round(c100*10)/10,f100:0,kcal:Math.round(k100*ml/100),
@@ -137,8 +139,8 @@ function render(){
   let body="",stats="";
   if(tab==="alc"){
     body=`<div class="hb-grid"><div>Getränke<span>${a.n}</span></div><div>Reiner Alkohol<span>${fmt(a.g)} g</span></div><div>Standardgläser<span>${fmt(a.g/STD)}</span></div><div>Kalorien (zählen mit)<span>${int(a.k)} kcal</span></div></div>
-    ${(()=>{const L=(get("track.entries",[])||[]).filter(e=>isAlc(e)&&e.date===d).sort((x,y)=>String(x.time).localeCompare(String(y.time)));return L.length?`<div class="md-log" style="margin-top:10px">${L.map(e=>`<div style="display:flex;justify-content:space-between;gap:10px;align-items:center;border-top:1px solid var(--line);padding:8px 0;font-size:14px"><span>${esc(e.time)} · ${esc(String(e.name).replace(/^🍺 /,""))} · ${int(e.kcal)} kcal</span><button data-rmdrink="${esc(e.id)}" style="min-height:36px;font-size:14px;flex:none">Entfernen</button></div>`).join("")}</div>`:""})()}
-    <p class="hint">Tippe auf ein Getränk, um es einzutragen. Es zählt zu deinen Kalorien. Falsch eingetragen? Oben bei „Entfernen“ tippen.</p>
+    ${(()=>{const L=(get("track.entries",[])||[]).filter(e=>isAlc(e)&&e.date===d).sort((x,y)=>String(x.time).localeCompare(String(y.time)));return L.length?`<div class="md-log" style="margin-top:10px">${L.map(e=>`<div style="display:flex;justify-content:space-between;gap:10px;align-items:center;border-top:1px solid var(--line);padding:8px 0;font-size:14px"><span>${esc(String(e.name).replace(/^🍺 /,""))}<br><small style="color:var(--mute)">${int(e.kcal)} kcal</small></span><span style="display:flex;align-items:center;gap:4px;flex:none"><button data-qd="${esc(e.id)}" data-q="-1" aria-label="Eins weniger" style="width:40px;padding:0;font-size:20px">−</button><b style="min-width:22px;text-align:center">${e.qty||1}</b><button data-qd="${esc(e.id)}" data-q="1" aria-label="Eins mehr" style="width:40px;padding:0;font-size:20px">+</button></span></div>`).join("")}</div>`:""})()}
+    <p class="hint">Tippe auf ein Getränk, um es einzutragen. Es zählt zu deinen Kalorien. Mit + und − rechts änderst du die Anzahl, bei 1 und − ist es weg.</p>
     <div class="hb-drinks">${DRINKS.map((x,i)=>`<button data-drink="${i}">${esc(x[0])}</button>`).join("")}</div>
     <details style="margin-top:12px"><summary>Eigenes Getränk</summary>
       <div class="row"><div><label for="hbN">Name</label><input id="hbN" placeholder="z. B. Aperol Spritz"></div><div><label for="hbMl">Menge (ml)</label><input id="hbMl" type="number" inputmode="decimal" placeholder="200"></div>
@@ -208,6 +210,7 @@ function onClick(e){
   if(b.matches(".hb-bars i")){const tip=b.closest(".hb-chart").querySelector(".hb-tip");tip.textContent=b.dataset.tip;return}
   const d=curDay();
   if(b.dataset.tab){tab=b.dataset.tab;render();return}
+  if(b.dataset.qd){if(window.TrackApp&&TrackApp.changeQty)TrackApp.changeQty(b.dataset.qd,+b.dataset.q);render();return}
   if(b.dataset.rmdrink){put("track.entries",(get("track.entries",[])||[]).filter(e=>e.id!==b.dataset.rmdrink));if(window.TrackApp&&TrackApp.reloadEntries)TrackApp.reloadEntries();window.dispatchEvent(new CustomEvent("track:habits"));render();return}
   if(b.dataset.rmsleep){setDay(d,{bed:null,wake:null,sleep:null,q:null});render();return}
   if(b.dataset.drink){const x=DRINKS[+b.dataset.drink];addDrink(x[0],x[1],x[2],x[3],d);render();return}
