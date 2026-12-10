@@ -39,7 +39,8 @@ Danach trägt Claude die Werte in `cloud-config.js` ein, und die Anmeldung mit E
 
 ## 5. E-Mails (Bestätigung, Passwort vergessen)
 
-Supabase verschickt die Mails anfangs selbst, aber nur sehr wenige pro Stunde. Zum Ausprobieren reicht das.
+Der eingebaute Mail-Versand von Supabase schickt nur an die eigene E-Mail (Team) und höchstens 2 Mails pro Stunde.
+Darum am Anfang: Authentication, Sign In / Providers, Email, **Confirm email ausschalten**. Dann ist man nach dem Registrieren sofort angemeldet.
 Für viele Nutzer später einen kostenlosen Mail-Dienst verbinden (z. B. Resend, 3.000 Mails im Monat gratis):
 Authentication, Emails, SMTP Settings.
 

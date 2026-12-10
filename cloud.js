@@ -205,6 +205,7 @@ function fmt(e){const m=String(e&&e.message||"");
   if(/not confirmed/i.test(m))return"Bitte bestätige zuerst deine E-Mail (Link in der Mail).";
   if(/already registered/i.test(m))return"Für diese E-Mail gibt es schon ein Konto. Bitte anmelden.";
   if(/rate limit|security purposes/i.test(m))return"Zu viele Versuche. Bitte warte ein paar Minuten.";
+  if(/not authorized/i.test(m))return"Für diese E-Mail kann gerade keine Bestätigungs-Mail verschickt werden. Bitte später nochmal versuchen.";
   if(/Password should/i.test(m))return"Das Passwort ist zu kurz oder zu einfach.";
   return"Das hat nicht geklappt: "+m}
 async function signOut(wipe){
