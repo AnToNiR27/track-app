@@ -137,7 +137,8 @@ function render(){
   let body="",stats="";
   if(tab==="alc"){
     body=`<div class="hb-grid"><div>Getränke<span>${a.n}</span></div><div>Reiner Alkohol<span>${fmt(a.g)} g</span></div><div>Standardgläser<span>${fmt(a.g/STD)}</span></div><div>Kalorien (zählen mit)<span>${int(a.k)} kcal</span></div></div>
-    <p class="hint">Tippe auf ein Getränk, um es einzutragen. Es landet unter „Snack“ im Tagebuch und zählt zu deinen Kalorien. Antippen dort zum Ändern oder Löschen.</p>
+    ${(()=>{const L=(get("track.entries",[])||[]).filter(e=>isAlc(e)&&e.date===d).sort((x,y)=>String(x.time).localeCompare(String(y.time)));return L.length?`<div class="md-log" style="margin-top:10px">${L.map(e=>`<div style="display:flex;justify-content:space-between;gap:10px;align-items:center;border-top:1px solid var(--line);padding:8px 0;font-size:14px"><span>${esc(e.time)} · ${esc(String(e.name).replace(/^🍺 /,""))} · ${int(e.kcal)} kcal</span><button data-rmdrink="${esc(e.id)}" style="min-height:36px;font-size:14px;flex:none">Entfernen</button></div>`).join("")}</div>`:""})()}
+    <p class="hint">Tippe auf ein Getränk, um es einzutragen. Es zählt zu deinen Kalorien. Falsch eingetragen? Oben bei „Entfernen“ tippen.</p>
     <div class="hb-drinks">${DRINKS.map((x,i)=>`<button data-drink="${i}">${esc(x[0])}</button>`).join("")}</div>
     <details style="margin-top:12px"><summary>Eigenes Getränk</summary>
       <div class="row"><div><label for="hbN">Name</label><input id="hbN" placeholder="z. B. Aperol Spritz"></div><div><label for="hbMl">Menge (ml)</label><input id="hbMl" type="number" inputmode="decimal" placeholder="200"></div>
@@ -160,7 +161,7 @@ function render(){
     const cig=num(h.cig),snus=num(h.snus);
     body=`<div class="row" style="margin-top:0"><div><label>Zigaretten</label><div class="hb-count"><button data-cnt="cig" data-d="-1" aria-label="Eine Zigarette weniger">−</button><b>${cig}</b><button data-cnt="cig" data-d="1" aria-label="Eine Zigarette mehr">+</button></div></div>
       <div><label>Snus / Nikotinbeutel</label><div class="hb-count"><button data-cnt="snus" data-d="-1" aria-label="Einen Beutel weniger">−</button><b>${snus}</b><button data-cnt="snus" data-d="1" aria-label="Einen Beutel mehr">+</button></div></div></div>
-      <div class="btns"><button data-zero="1">Heute rauchfrei ✓</button></div>
+      <div class="btns"><button data-zero="1">Heute rauchfrei ✓</button>${h.cig!=null||h.snus!=null?`<button data-rmsmoke="1">Eintrag löschen</button>`:""}</div>
       <details style="margin-top:12px"><summary>Preise einstellen</summary><div class="row">
         <div><label for="hbCp">Preis Schachtel (€)</label><input id="hbCp" type="number" inputmode="decimal" value="${C.cigPack}"></div><div><label for="hbCn">Zigaretten pro Schachtel</label><input id="hbCn" type="number" inputmode="numeric" value="${C.cigPer}"></div>
         <div><label for="hbSp">Preis Dose Snus (€)</label><input id="hbSp" type="number" inputmode="decimal" value="${C.snusCan}"></div><div><label for="hbSn">Beutel pro Dose</label><input id="hbSn" type="number" inputmode="numeric" value="${C.snusPer}"></div></div></details>`;
@@ -183,7 +184,7 @@ function render(){
     body=`<p class="hint" style="margin-top:0">Die Nacht, die an diesem Morgen endete.</p>
     <div class="row"><div><label for="hbBed">Eingeschlafen</label><input id="hbBed" type="time" value="${esc(h.bed||"")}"></div><div><label for="hbWake">Aufgewacht</label><input id="hbWake" type="time" value="${esc(h.wake||"")}"></div>
     <div><label for="hbQ">Wie erholt?</label><select id="hbQ"><option value="">–</option>${["sehr schlecht","schlecht","okay","gut","sehr gut"].map((x,i)=>`<option value="${i+1}"${num(h.q)===i+1?" selected":""}>${x}</option>`).join("")}</select></div></div>
-    <div class="btns"><button class="pri" data-sleep="1">Schlaf speichern</button></div>
+    <div class="btns"><button class="pri" data-sleep="1">Schlaf speichern</button>${hrs?`<button data-rmsleep="1">Schlaf-Eintrag löschen</button>`:""}</div>
     <div class="hb-grid"><div>Geschlafen<span>${hrs?hm(hrs):"–"}</span></div></div>`;
     const l14=range(t,14),vals=l14.map(x=>sleepHours(H[x])),got=vals.filter(Boolean);
     const avg=got.length?got.reduce((a,b)=>a+b)/got.length:0;
@@ -207,9 +208,12 @@ function onClick(e){
   if(b.matches(".hb-bars i")){const tip=b.closest(".hb-chart").querySelector(".hb-tip");tip.textContent=b.dataset.tip;return}
   const d=curDay();
   if(b.dataset.tab){tab=b.dataset.tab;render();return}
+  if(b.dataset.rmdrink){put("track.entries",(get("track.entries",[])||[]).filter(e=>e.id!==b.dataset.rmdrink));if(window.TrackApp&&TrackApp.reloadEntries)TrackApp.reloadEntries();window.dispatchEvent(new CustomEvent("track:habits"));render();return}
+  if(b.dataset.rmsleep){setDay(d,{bed:null,wake:null,sleep:null,q:null});render();return}
   if(b.dataset.drink){const x=DRINKS[+b.dataset.drink];addDrink(x[0],x[1],x[2],x[3],d);render();return}
   if(b.dataset.own){const n=$("hbN").value.trim()||"Getränk",ml=num($("hbMl").value),v=num($("hbV").value);if(!ml){$("hbMl").focus();return}addDrink(n+" "+fmt(ml)+" ml",ml,v,num($("hbK").value),d);render();return}
   if(b.dataset.cnt){const H=habits(),cur=num(H[d]&&H[d][b.dataset.cnt]);const p={};p[b.dataset.cnt]=Math.max(0,cur+ +b.dataset.d);setDay(d,p);render();return}
+  if(b.dataset.rmsmoke){setDay(d,{cig:null,snus:null});render();return}
   if(b.dataset.zero){setDay(d,{cig:0,snus:0});render();return}
   if(b.dataset.sleep){const bed=$("hbBed").value,wake=$("hbWake").value;if(!bed||!wake){(bed?$("hbWake"):$("hbBed")).focus();return}setDay(d,{bed,wake,sleep:null,q:$("hbQ").value?+$("hbQ").value:null});render();return}
 }
