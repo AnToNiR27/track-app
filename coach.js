@@ -112,6 +112,71 @@ function trendAdvice0(D,T,avgK){
   return s+(w>0?": Du nimmst leicht zu. Achte auf Snacks und Getränke.":": Du nimmst leicht ab. Iss etwas mehr, wenn das nicht gewollt ist.");
 }
 
+
+/* ---------- Stimmt die Rechnung? Ziel an den echten Verbrauch anpassen ---------- */
+// Echter Verbrauch = Ø gegessene kcal − (Gewichtstrend kg/Tag × 7.700 kcal). Einzelne Tage zählen nicht, nur der Trend.
+function adapt(D){
+  const P=D.profile||{},t=today(),C=D.coach,goal=D.goal;
+  if(!D.hasProfile||!D.goalK)return null;
+  const w=D.kg||num(P.wgt),h=num(P.hgt),a=num(P.age),bf=num(P.bf),pal=num(P.pal)||1.375;
+  const bmr=bf>0&&bf<60?370+21.6*w*(1-bf/100):10*w+6.25*h-5*a+(P.sex==="w"?-161:5),model=bmr*pal;
+  const last=C.adjust&&C.adjust.date,since=last?daysBetween(last,t):999;
+  const from=shift(t,-27),start=last&&since<28?last:from;
+  const W=D.body.filter(b=>b.date>=start&&b.date<=t);
+  const span=W.length>=2?daysBetween(W[0].date,W[W.length-1].date):0;
+  const minDays=14;
+  if(W.length<3||span<minDays-2){
+    const day=W.length?daysBetween(W[0].date,t)+1:0;
+    return{wait:true,day,minDays,weights:W.length,since:last?since:null};
+  }
+  const xs=W.map(b=>daysBetween(W[0].date,b.date)),ys=W.map(b=>b.kg),mx=xs.reduce((p,c)=>p+c)/xs.length,my=ys.reduce((p,c)=>p+c)/ys.length;
+  let sxy=0,sxx=0;xs.forEach((x,i)=>{sxy+=(x-mx)*(ys[i]-my);sxx+=(x-mx)**2});
+  const perDay=sxx?sxy/sxx:0;
+  const days=[];for(let d=W[0].date;d<=W[W.length-1].date;d=shift(d,1))days.push(d);
+  const logged=days.filter(d=>D.byDay[d]&&D.byDay[d].n&&D.byDay[d].k>600);
+  const cover=logged.length/days.length;
+  if(cover<0.7)return{cover,logged:logged.length,days:days.length};
+  const avgK=logged.reduce((s2,d)=>s2+D.byDay[d].k,0)/logged.length;
+  const real=avgK-perDay*7700;
+  const delta=D.goalK-model;               // geplanter Überschuss/Defizit
+  const min=P.sex==="w"?1200:1500;
+  let sug=Math.round((real+delta)/10)*10;
+  sug=Math.max(min,Math.min(D.goalK+300,Math.max(D.goalK-300,sug)));
+  const expWeek=delta*7/7700,realWeek=perDay*7;
+  return{real,model,avgK,perWeek:realWeek,expWeek,sug,diff:sug-D.goalK,cover,span,since:last?since:null};
+}
+function adaptHtml(D){
+  const A=adapt(D);if(!A)return"";
+  const lose=D.goal==="lose"||D.goal==="cut",gain=D.goal==="lean"||D.goal==="gain";
+  let h=`<h2>Stimmt die Rechnung?</h2>`;
+  if(A.wait){
+    h+=`<p style="margin:0">${A.weights?`Tag ${Math.min(A.day,A.minDays)} von ${A.minDays}. `:""}${lose?"Wenn die Waage in den ersten Tagen nicht sinkt, ist das völlig normal.":gain?"Wenn die Waage in den ersten Tagen nicht steigt, ist das völlig normal.":"Dein Gewicht schwankt von Tag zu Tag, das ist normal."} Wasser, Salz, Kohlenhydrate, Verdauung und Training lassen das Gewicht täglich um 1–2 kg schwanken. Das überdeckt am Anfang den echten Fortschritt.</p>
+    <p class="hint">${A.since!=null&&A.since<14?"Dein Ziel wurde vor "+A.since+" Tagen angepasst. ":""}Wiege dich 3–4× pro Woche morgens und trag dein Essen ein. Nach ${A.minDays} Tagen rechne ich mit deinen echten Werten nach und schlage dir ein angepasstes Kalorienziel vor, falls die Rechnung nicht stimmt.${A.weights<3?" Bisher "+A.weights+" Messung"+(A.weights===1?"":"en")+".":""}</p>`;
+    return h;
+  }
+  if(A.cover!=null&&A.real==null){
+    return h+`<p style="margin:0">Ich kann noch nicht sicher nachrechnen: Nur an ${A.logged} von ${A.days} Tagen ist dein Essen vollständig eingetragen. Trag mindestens 5 von 7 Tagen komplett ein, auch Getränke und Snacks, dann sehe ich, ob dein Kalorienziel passt.</p>`;
+  }
+  const s=v=>(v>0?"+":"")+fmt(v)+" kg";
+  h+=`<div class="row" style="margin-top:0">
+    <div><label>Erwartet pro Woche</label><b class="big" style="font-size:22px">${s(A.expWeek)}</b></div>
+    <div><label>Tatsächlich pro Woche</label><b class="big" style="font-size:22px">${s(A.perWeek)}</b></div>
+    <div><label>Dein echter Verbrauch</label><b class="big" style="font-size:22px">${int(A.real)} kcal</b></div></div>`;
+  if(Math.abs(A.diff)<100){
+    h+=`<p>✅ Die Rechnung stimmt. Du isst im Schnitt ${int(A.avgK)} kcal und dein Gewicht verändert sich wie geplant. Dein Ziel von ${int(D.goalK)} kcal passt, weiter so!</p>`;
+  }else{
+    const why=A.real<A.model?"Dein Körper verbraucht etwa "+int(A.model-A.real)+" kcal weniger als die Formel geschätzt hat. Das ist normal, Formeln liegen bei vielen Menschen 10 % daneben.":"Dein Körper verbraucht etwa "+int(A.real-A.model)+" kcal mehr als die Formel geschätzt hat.";
+    const over=A.avgK-D.goalK;
+    const note=over>150?" Außerdem isst du im Schnitt "+int(over)+" kcal mehr als dein Ziel. Trag wirklich alles ein und versuch, dein Ziel zu treffen.":over<-150?" Du isst im Schnitt "+int(-over)+" kcal weniger als dein Ziel. Falls Einträge fehlen, trag sie nach, sonst stimmt die Rechnung nicht.":"";
+    const what=A.diff<0?(lose?"Damit du wie geplant abnimmst, schlage ich vor:":"Damit du nicht ungewollt zunimmst, schlage ich vor:"):(gain?"Damit du wie geplant zunimmst, schlage ich vor:":lose?"Du nimmst schneller ab als geplant. Damit du keine Muskeln verlierst, darfst du mehr essen:":"Du darfst etwas mehr essen:");
+    h+=`<p>${esc(why+note)} ${esc(what)}</p>
+    <div class="out" style="margin:10px 0"><div style="opacity:.85">Neues Kalorienziel</div><div class="big" style="font-size:36px">${int(A.sug)} kcal</div><div style="opacity:.85;font-size:14px">bisher ${int(D.goalK)} kcal (${A.diff>0?"+":""}${int(A.diff)})</div></div>
+    <div class="btns"><button class="pri" data-adapt="${A.sug}">Neues Ziel übernehmen</button></div>
+    <p class="hint">Ich passe höchstens 300 kcal auf einmal an und prüfe nach weiteren 2 Wochen wieder. Berechnet aus ${A.span} Tagen Gewichtstrend und deinem Tagebuch. Unter ${D.profile&&D.profile.sex==="w"?"1.200":"1.500"} kcal gehe ich nicht.</p>`;
+  }
+  return h;
+}
+
 /* ---------- Eiweiß-Vorschläge ---------- */
 const PROTFOOD=[["250 g Magerquark",30,170],["200 g Skyr",22,126],["150 g Hähnchenbrust",35,165],["1 Dose Thunfisch (130 g)",30,150],["3 Eier",20,230],["200 g Hüttenkäse",24,190],["150 g Linsen gekocht",14,175],["1 Proteinshake mit Milch",35,250],["150 g Tofu",18,180],["150 g Lachs",30,310]];
 function protIdeas(gap,kLeft){
@@ -266,6 +331,7 @@ sec.innerHTML=`
 <div class="out" id="cxScoreCard"></div>
 <div class="card"><h2>Heute zu tun</h2><ul class="cx-todo" id="cxTodo"></ul></div>
 <div class="card" id="cxWeek"></div>
+<div class="card" id="cxAdapt"></div>
 <div class="card" id="cxPlan"></div>
 <div class="card"><h2>Tipp des Tages</h2><p id="cxTip" style="margin:0"></p></div>
 <p class="hint">Der Coach gibt allgemeine Hinweise und ersetzt keine ärztliche Beratung. Bei Vorerkrankungen oder Schmerzen bitte vorher ärztlich abklären.</p>`;
@@ -404,6 +470,8 @@ function render(){
     </div>
     <ul class="cx-list">${adv.map(a=>`<li>${esc(a)}</li>`).join("")}</ul>`;
 
+  $("cxAdapt").innerHTML=adaptHtml(D);$("cxAdapt").hidden=!$("cxAdapt").innerHTML;
+
   /* Trainingsplan */
   const P=D.coach.plan,age=num(D.profile&&D.profile.age);
   if(!P||D.coach.editing){
@@ -438,6 +506,7 @@ sec.addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;
   const C=get("track.coach",{})||{};C.log=C.log||[];
   if(b.dataset.go){go(b.dataset.go);return}
+  if(b.dataset.adapt){const old=num(get("track.goal",0)),nk=num(b.dataset.adapt);put("track.goal",nk);put("track.goalMode","own");C.adjust={date:today(),from:old,to:nk};put("track.coach",C);render();return}
   if(b.dataset.mood){if(window.TrackMood)TrackMood.open();return}
   if(b.dataset.habit){if(window.TrackHabits)TrackHabits.open(b.dataset.habit);return}
   if(b.dataset.scroll){$(b.dataset.scroll).scrollIntoView({behavior:"smooth"});return}
