@@ -85,7 +85,7 @@ input,select{font:16px Inter,sans-serif;width:100%;min-height:44px;padding:8px 1
 .kv span{display:block;font-size:18px;font-weight:600;white-space:nowrap}
 .warn{background:rgba(226,85,59,.15);border-radius:10px;padding:8px 10px;margin-top:12px;font-size:14px}
 nav{position:fixed;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);display:grid;grid-auto-flow:column;grid-auto-columns:1fr;padding-bottom:env(safe-area-inset-bottom);z-index:5}
-nav button{border:0;border-radius:0;background:none;min-height:60px;color:var(--mute);font-size:12px;line-height:1.2;padding:0 2px;border-top:2px solid transparent;margin-top:-1px;overflow-wrap:anywhere}
+nav button{border:0;border-radius:0;background:none;min-height:60px;color:var(--mute);font-size:11px;line-height:1.15;padding:0 3px;letter-spacing:-.01em;border-top:2px solid transparent;margin-top:-1px;hyphens:none;overflow-wrap:normal;word-break:keep-all}
 nav button[aria-current=true]{color:var(--wine);border-top-color:var(--wine);font-weight:600}
 [hidden]{display:none!important}
 #qtabs{display:flex;gap:6px;flex-wrap:wrap}#qtabs button{min-height:38px;font-size:15px;border-radius:999px}
@@ -307,7 +307,7 @@ function view(v){
   scrollTo(0,0);
   window.dispatchEvent(new CustomEvent("track:view",{detail:v}));
 }
-window.TrackApp={view,store};
+window.TrackApp={view,store,reloadEntries(){entries=store.get("track.entries",[]);if(!$("v-diary").hidden)render()}};
 document.querySelector("nav").onclick=e=>{const b=e.target.closest("button");if(b)view(b.dataset.v)};
 
 /* ---------- Rechner-Anzeige ---------- */
@@ -489,12 +489,12 @@ $("prev").onclick=()=>{$("day").value=shift($("day").value,-1);render()};
 $("next").onclick=()=>{$("day").value=shift($("day").value,1);render()};
 $("day").addEventListener("change",()=>{if(!$("day").value)$("day").value=today();render()});
 $("addHere").onclick=()=>{const d=$("day").value;view("scan");resetForm();$("fD").value=d;msg("Neuer Eintrag für "+parseDay(d).toLocaleDateString("de-DE")+".")};
-$("exp").onclick=async()=>{const t=JSON.stringify({v:1,entries,goal:store.get("track.goal",2200),profile:store.get("track.profile",null),body:store.get("track.body",[])});
+$("exp").onclick=async()=>{const t=JSON.stringify({v:1,entries,goal:store.get("track.goal",2200),profile:store.get("track.profile",null),body:store.get("track.body",[]),habits:store.get("track.habits",{}),coach:store.get("track.coach",null)});
   try{await navigator.clipboard.writeText(t);$("bmsg").textContent="Sicherung kopiert ("+entries.length+" Einträge). In Notizen einfügen."}catch(e){$("imp").hidden=false;$("imp").value=t;$("bmsg").textContent="Text unten markieren und kopieren."}};
 $("impBtn").onclick=()=>{
   if($("imp").hidden){$("imp").hidden=false;$("imp").value="";$("imp").focus();$("bmsg").textContent="Sicherung einfügen und nochmal tippen.";return}
   try{const j=JSON.parse($("imp").value);if(!Array.isArray(j.entries))throw 0;const ids=new Set(entries.map(e=>e.id));let n=0;j.entries.forEach(e=>{if(e&&e.id&&!ids.has(e.id)){entries.push(e);n++}});save();
-    if(j.profile&&!store.get("track.profile",null))store.set("track.profile",j.profile);if(Array.isArray(j.body)){const b=store.get("track.body",[]),bi=new Set(b.map(x=>x.id));j.body.forEach(x=>{if(x&&x.id&&x.date&&!bi.has(x.id)){b.push(x);n++}});store.set("track.body",b);window.dispatchEvent(new CustomEvent("track:body"))}$("bmsg").textContent=n+" Einträge wiederhergestellt.";$("imp").hidden=true;render()}
+    if(j.profile&&!store.get("track.profile",null))store.set("track.profile",j.profile);if(Array.isArray(j.body)){const b=store.get("track.body",[]),bi=new Set(b.map(x=>x.id));j.body.forEach(x=>{if(x&&x.id&&x.date&&!bi.has(x.id)){b.push(x);n++}});store.set("track.body",b);window.dispatchEvent(new CustomEvent("track:body"))}if(j.habits&&typeof j.habits==="object"){const h=store.get("track.habits",{});Object.keys(j.habits).forEach(k=>{if(!h[k]){h[k]=j.habits[k];n++}});store.set("track.habits",h)}if(j.coach&&!store.get("track.coach",null))store.set("track.coach",j.coach);$("bmsg").textContent=n+" Einträge wiederhergestellt.";$("imp").hidden=true;render()}
   catch(e){$("bmsg").textContent="Das sieht nicht nach einer Sicherung aus."}};
 
 /* ---------- Tagesbedarf ---------- */
@@ -650,7 +650,9 @@ $("day").value=today();resetForm();need();healthHash();renderQuick();renderDraft
 }
 </script>
 <script src="body.js"></script>
+<script src="habits.js"></script>
 <script src="coach.js"></script>
+<script src="askclaude.js"></script>
 <script src="body3d.js"></script>
 </body>
 </html>

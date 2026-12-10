@@ -14,6 +14,7 @@ const daysBetween=(a,b)=>Math.round((parseDay(b)-parseDay(a))/864e5);
 const num=v=>{const n=parseFloat(String(v??"").replace(",","."));return isFinite(n)?n:0};
 const int=n=>Math.round(n).toLocaleString("de-DE");
 const fmt=n=>(Math.round(n*10)/10).toLocaleString("de-DE");
+const hm=h=>{const m=Math.round(h*60);return Math.floor(m/60)+" h"+(m%60?" "+(m%60)+" min":"")};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const get=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}};
 const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
@@ -63,6 +64,8 @@ function weekScore(D,end){ // end = letzter Tag (inkl.), 7 Tage zurück
     const done=D.coach.log.filter(l=>days.includes(l.date)).length;
     parts.push({name:"Training",w:25,v:Math.min(1,done/D.coach.plan.days),txt:done+" von "+D.coach.plan.days+" Trainings"});
   }
+  if(window.TrackHabits){const H=TrackHabits.habits(),sl=days.map(d=>TrackHabits.sleepHours(H[d])).filter(Boolean);
+    if(sl.length>=3){const avg=sl.reduce((a,b)=>a+b)/sl.length;parts.push({name:"Schlaf",w:15,v:Math.max(0,Math.min(1,(avg-5)/2)),txt:"Ø "+hm(avg)+" pro Nacht"})}}
   const W=parts.reduce((s,p)=>s+p.w,0);
   const score=Math.round(parts.reduce((s,p)=>s+p.w*p.v,0)/W*100);
   return{score,parts,logged:logged.length,days};
@@ -274,6 +277,7 @@ function go(v){
 if(nav)nav.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;sec.hidden=b.dataset.v!=="coach";if(b.dataset.v==="coach")render()});
 window.addEventListener("track:view",e=>{if(e.detail==="coach"){sec.hidden=false;render()}});
 window.addEventListener("track:body",()=>{if(!sec.hidden)render()});
+window.addEventListener("track:habits",()=>{if(!sec.hidden)render()});
 window.addEventListener("storage",()=>{if(!sec.hidden)render()});
 
 function bodyTab(){const b=[...document.querySelectorAll("nav button")].find(x=>/body|körper|koerper/i.test(x.dataset.v||""));return b&&b.dataset.v}
@@ -329,6 +333,14 @@ function render(){
     todo.push(["⚖️",since===null?"Wiege dich":"Letztes Wiegen vor "+since+" Tagen","Am besten morgens nach dem Klo, vor dem Frühstück. So sehen wir, ob dein Plan wirkt.",
       `<div class="cx-inline"><div style="flex:1"><label for="cxKg">Gewicht heute (kg)</label><input id="cxKg" type="number" inputmode="decimal" step="0.1" placeholder="${D.kg?esc(fmt(D.kg)):"z. B. 80"}"></div><button class="pri" data-kg="1">Speichern</button></div>${bt?`<button data-go="${esc(bt)}">Alle Körperdaten</button>`:""}`]);
   }
+  if(window.TrackHabits){
+    const S=TrackHabits.summary(7),H=TrackHabits.habits();
+    if(!TrackHabits.sleepHours(H[t])&&hour>=5&&hour<16)todo.push(["😴","Wie hast du geschlafen?","Trag ein, wann du eingeschlafen und aufgewacht bist. Schlaf entscheidet mit über Hunger und Muskelaufbau.",`<button data-habit="sleep">Schlaf eintragen</button>`]);
+    else if(S.sleepN>=3&&S.sleepAvg<7)todo.push(["🌙","Heute früher ins Bett","Du schläfst im Schnitt nur "+hm(S.sleepAvg)+". Ziel sind 7–9. Handy eine Stunde vorher weglegen hilft."]);
+    if(S.usesNicotine){const td=H[t]||{},n=num(td.cig)+num(td.snus);
+      if(td.cig==null&&td.snus==null)todo.push(["🚭","Rauchen / Snus heute","Zähl mit, wie viele Zigaretten oder Beutel es heute werden. Was man misst, kann man senken.",`<button data-habit="smoke">Zählen</button>`]);
+      else if(!n)todo.push(["🌿","Heute nikotinfrei","Stark! Jeder freie Tag zählt für Herz, Lunge und Ausdauer."]);}
+  }
   // Serie
   let streak=0,d=td.n?t:shift(t,-1);while(D.byDay[d]&&D.byDay[d].n){streak++;d=shift(d,-1)}
   if(streak>=3)todo.push(["🔥",streak+" Tage in Folge eingetragen","Super Serie! Gewohnheiten entstehen genau so."]);
@@ -349,6 +361,11 @@ function render(){
   }
   if(D.protT&&avgP&&avgP<D.protT*0.8)adv.push("Eiweiß ist dein größter Hebel: Ø "+int(avgP)+" g, Ziel "+D.protT+" g. Plane zu jeder Mahlzeit eine Eiweißquelle ein.");
   adv.push(trendAdvice(D,T,avgK));
+  if(window.TrackHabits){const S=TrackHabits.summary(7),S2=(()=>{const a=TrackHabits.summary(14);return{g:a.alcG-S.alcG,c:a.cig-S.cig,s:a.snus-S.snus}})();
+    if(S.alcG>=1)adv.push("Alkohol: "+int(S.alcG)+" g in 7 Tagen ("+fmt(S.alcG/10)+" Standardgläser, "+int(S.alcK)+" kcal), an "+S.alcDays+(S.alcDays===1?" Tag. ":" Tagen. ")+(S.alcDays>=4?"Plane mehr alkoholfreie Tage ein, das hilft beim Fettabbau und beim Schlaf.":S2.g>S.alcG?"Weniger als in der Woche davor, gut so!":"Alkohol bremst Fettabbau und Muskelreparatur, weniger ist immer besser."));
+    if(S.sleepN>=3)adv.push("Schlaf: Ø "+hm(S.sleepAvg)+(S.shortNights?", "+S.shortNights+" Nächte unter 7 h. Zu wenig Schlaf macht mehr Hunger und bremst die Erholung.":". Sehr gut, das hilft deinem Training."));
+    if(S.cig+S.snus>0||S2.c+S2.s>0){const now=S.cig+S.snus,prev=S2.c+S2.s;adv.push("Nikotin: "+(S.cig?S.cig+" Zigaretten ":"")+(S.snus?S.snus+" Snus-Beutel ":"")+"in 7 Tagen. "+(prev?(now<prev?"Insgesamt "+now+" Stück, weniger als die Woche davor ("+prev+"). Weiter so!":now>prev?"Insgesamt "+now+" Stück, mehr als die Woche davor ("+prev+"). Versuch, jeden Tag eins weniger zu nehmen.":"Genauso viel wie die Woche davor."):""))}
+  }
   if(D.coach.plan){const done=D.coach.log.filter(l=>W.days.includes(l.date)).length;if(done<D.coach.plan.days)adv.push(done+" von "+D.coach.plan.days+" Trainings geschafft. Leg dir feste Tage in den Kalender, das hilft enorm.")}
   $("cxWeek").innerHTML=`<h2>Wochenanalyse</h2>
     <div class="row" style="margin-top:0">
@@ -392,6 +409,7 @@ sec.addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;
   const C=get("track.coach",{})||{};C.log=C.log||[];
   if(b.dataset.go){go(b.dataset.go);return}
+  if(b.dataset.habit){if(window.TrackHabits)TrackHabits.open(b.dataset.habit);return}
   if(b.dataset.scroll){$(b.dataset.scroll).scrollIntoView({behavior:"smooth"});return}
   if(b.dataset.done){const keys=SPLIT[(C.plan||{}).days]||SPLIT[3];C.log.push({date:today(),s:keys[C.log.length%keys.length]});put("track.coach",C);render();return}
   if(b.dataset.undo){const i=C.log.map(l=>l.date).lastIndexOf(today());if(i>=0)C.log.splice(i,1);put("track.coach",C);render();return}
