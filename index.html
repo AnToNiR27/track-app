@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.json">
-<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,500;8..60,600;8..60,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="fonts/fonts.css" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#f7f4f1,#16141a);--card:light-dark(#ffffff,#211e25);--ink:light-dark(#1f1b22,#eeeaec);
@@ -360,9 +360,9 @@ details{margin-top:12px;font-size:14px;color:var(--mute)}
   <button data-v="need">Mein Bedarf</button>
 </nav>
 
-<script src="vendor/zxing-library.min.js?v=1210j"></script>
-<script src="fastfood.js?v=1210j"></script>
-<script src="meals.js?v=1210j"></script>
+<script src="vendor/zxing-library.min.js?v=1210k"></script>
+<script src="fastfood.js?v=1210k"></script>
+<script src="meals.js?v=1210k"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -745,6 +745,7 @@ function healthHash(){
   $("actMsg").textContent="Aus Apple Health übernommen: "+int(st)+" Schritte, "+int(kc)+" kcal verbrannt"+(km?", "+fmt(km)+" km":"")+".";view("diary");
 }
 window.addEventListener("hashchange",healthHash);
+window.addEventListener("track:activity",()=>{loadAct();showCur()});
 PF.forEach(k=>$(k).addEventListener("input",need));$("goals").addEventListener("change",need);
 $("useGoal").onclick=()=>{if(!target)return;store.set("track.goal",target);store.set("track.goalMode","auto");showCur()};
 
@@ -856,14 +857,16 @@ $("strip").onclick=e=>{
 $("undoBtn").onclick=()=>{if(!lastAdd)return;entries=entries.filter(x=>x.id!==lastAdd);save();render();renderQuick();renderStrip();lastAdd=null;$("undo").hidden=true};
 window.addEventListener("track:view",e=>{if(e.detail==="diary")renderStrip()});
 
-$("day").value=today();resetForm();need();healthHash();renderQuick();setDish(dish,true);renderStrip();$("ver").textContent="Version 10.12.2026 j";
+$("day").value=today();resetForm();need();healthHash();renderQuick();setDish(dish,true);renderStrip();$("ver").textContent="Version 10.12.2026 k";
 }
 </script>
-<script src="body.js?v=1210j"></script>
-<script src="habits.js?v=1210j"></script>
-<script src="coach.js?v=1210j"></script>
-<script src="mood.js?v=1210j"></script>
-<script src="askclaude.js?v=1210j"></script>
-<script src="body3d.js?v=1210j"></script>
+<script src="body.js?v=1210k"></script>
+<script src="habits.js?v=1210k"></script>
+<script src="coach.js?v=1210k"></script>
+<script src="mood.js?v=1210k"></script>
+<script src="askclaude.js?v=1210k"></script>
+<script src="extras.js?v=1210k"></script>
+<script src="body3d.js?v=1210k"></script>
+<script src="health-native.js?v=1210k"></script>
 </body>
 </html>
