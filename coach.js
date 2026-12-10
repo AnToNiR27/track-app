@@ -124,7 +124,7 @@ function adapt(D){
   const from=shift(t,-27),start=last&&since<28?last:from;
   const W=D.body.filter(b=>b.date>=start&&b.date<=t);
   const span=W.length>=2?daysBetween(W[0].date,W[W.length-1].date):0;
-  const minDays=14;
+  const minDays=10;
   if(W.length<3||span<minDays-2){
     const day=W.length?daysBetween(W[0].date,t)+1:0;
     return{wait:true,day,minDays,weights:W.length,since:last?since:null};
@@ -145,13 +145,30 @@ function adapt(D){
   const expWeek=delta*7/7700,realWeek=perDay*7;
   return{real,model,avgK,perWeek:realWeek,expWeek,sug,diff:sug-D.goalK,cover,span,since:last?since:null};
 }
+const ASKQ="Ich halte mich seit 10 Tagen an mein Kalorienziel, sehe aber keinen Erfolg auf der Waage. Was soll ich ändern?";
+const ASKBOX=`<div class="warn" style="background:rgba(31,77,58,.10);margin-top:12px">Kein Erfolg nach 10 Tagen? Dann frag den Coach um Rat.<div class="btns" style="margin-top:8px"><button data-askcoach="1">Coach um Rat fragen</button></div></div>`;
+function askCoach(){
+  go("coach");
+  setTimeout(()=>{const q=document.getElementById("askq"),c=document.getElementById("askc");if(q){q.value=ASKQ;q.dispatchEvent(new Event("input"))}(c||document.getElementById("cxAdapt")).scrollIntoView({behavior:"smooth"})},80);
+}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-askcoach]");if(b){e.preventDefault();askCoach()}});
+function needHint(){
+  const need=document.getElementById("v-need");if(!need||document.getElementById("cxNeedHint"))return;
+  const out=need.querySelector(".out");const d=document.createElement("div");d.id="cxNeedHint";d.className="card";
+  d.innerHTML=`<p style="margin:0">Dein Kalorienziel ist eine Schätzung. Der Coach vergleicht es mit deinem echten Gewichtsverlauf und passt es spätestens nach 10 Tagen an.</p>`+ASKBOX;
+  if(out&&out.nextSibling)need.insertBefore(d,out.nextSibling);else need.appendChild(d);
+}
+needHint();window.addEventListener("track:view",e=>{if(e.detail==="need")needHint()});
 function adaptHtml(D){
+  const h0=adaptHtml0(D);return h0?h0+ASKBOX:"";
+}
+function adaptHtml0(D){
   const A=adapt(D);if(!A)return"";
   const lose=D.goal==="lose"||D.goal==="cut",gain=D.goal==="lean"||D.goal==="gain";
   let h=`<h2>Stimmt die Rechnung?</h2>`;
   if(A.wait){
     h+=`<p style="margin:0">${A.weights?`Tag ${Math.min(A.day,A.minDays)} von ${A.minDays}. `:""}${lose?"Wenn die Waage in den ersten Tagen nicht sinkt, ist das völlig normal.":gain?"Wenn die Waage in den ersten Tagen nicht steigt, ist das völlig normal.":"Dein Gewicht schwankt von Tag zu Tag, das ist normal."} Wasser, Salz, Kohlenhydrate, Verdauung und Training lassen das Gewicht täglich um 1–2 kg schwanken. Das überdeckt am Anfang den echten Fortschritt.</p>
-    <p class="hint">${A.since!=null&&A.since<14?"Dein Ziel wurde vor "+A.since+" Tagen angepasst. ":""}Wiege dich 3–4× pro Woche morgens und trag dein Essen ein. Nach ${A.minDays} Tagen rechne ich mit deinen echten Werten nach und schlage dir ein angepasstes Kalorienziel vor, falls die Rechnung nicht stimmt.${A.weights<3?" Bisher "+A.weights+" Messung"+(A.weights===1?"":"en")+".":""}</p>`;
+    <p class="hint">${A.since!=null&&A.since<10?"Dein Ziel wurde vor "+A.since+" Tagen angepasst. ":""}Wiege dich jeden Morgen und trag dein Essen ein. Spätestens nach ${A.minDays} Tagen rechne ich mit deinen echten Werten nach und schlage dir ein angepasstes Kalorienziel vor, falls die Rechnung nicht stimmt.${A.weights<3?" Bisher "+A.weights+" Messung"+(A.weights===1?"":"en")+".":""}</p>`;
     return h;
   }
   if(A.cover!=null&&A.real==null){
@@ -172,7 +189,7 @@ function adaptHtml(D){
     h+=`<p>${esc(why+note)} ${esc(what)}</p>
     <div class="out" style="margin:10px 0"><div style="opacity:.85">Neues Kalorienziel</div><div class="big" style="font-size:36px">${int(A.sug)} kcal</div><div style="opacity:.85;font-size:14px">bisher ${int(D.goalK)} kcal (${A.diff>0?"+":""}${int(A.diff)})</div></div>
     <div class="btns"><button class="pri" data-adapt="${A.sug}">Neues Ziel übernehmen</button></div>
-    <p class="hint">Ich passe höchstens 300 kcal auf einmal an und prüfe nach weiteren 2 Wochen wieder. Berechnet aus ${A.span} Tagen Gewichtstrend und deinem Tagebuch. Unter ${D.profile&&D.profile.sex==="w"?"1.200":"1.500"} kcal gehe ich nicht.</p>`;
+    <p class="hint">Ich passe höchstens 300 kcal auf einmal an und prüfe nach weiteren 10 Tagen wieder. Berechnet aus ${A.span} Tagen Gewichtstrend und deinem Tagebuch. Unter ${D.profile&&D.profile.sex==="w"?"1.200":"1.500"} kcal gehe ich nicht.</p>`;
   }
   return h;
 }
