@@ -107,7 +107,9 @@ sec.innerHTML = `
   <h2>Figur anpassen</h2>
   <p class="b3-note" style="margin-top:0">Stell die Figur so ein, dass sie aussieht wie du. Deine Einstellungen bleiben bei jeder Veränderung erhalten.</p>
   <div class="b3-modes" id="b3Sex" role="group" aria-label="Geschlecht"><button data-s="m">Mann</button><button data-s="w">Frau</button></div>
-  <div class="b3-modes" id="b3HairT" role="group" aria-label="Haare"><button data-h="1">Kurze Haare</button><button data-h="0">Glatze</button></div>
+  <div class="b3-modes" id="b3Pose" role="group" aria-label="Pose"><button data-p="1">Pose: Bizeps zeigen</button><button data-p="0">Pose: Stehen</button></div>
+  <div class="b3-modes" id="b3HairT" role="group" aria-label="Frisur"><button data-h="short">Kurz</button><button data-h="normal">Normal</button><button data-h="curly">Locken</button><button data-h="long">Lang</button><button data-h="none">Glatze</button></div>
+  <div class="b3-skin" id="b3HairC"><span>Haarfarbe</span></div>
   <div id="b3Sliders"></div>
   <button class="b3-btn" id="b3Reset" style="margin-top:10px">Alles zurücksetzen</button>
 </div>
@@ -157,7 +159,10 @@ addEventListener("track:view", e => { e.detail === "body3d" ? show() : hide(); }
 
 /* ---------- Daten ---------- */
 let adj = get("track.body3d.adjust", {}) || {};
-let showHair = get("track.body3d.hair", true);
+let showHair = true;
+const HAIRC = { braun: "#5b3a24", blond: "#d8b36a", rot: "#a8431d", schwarz: "#1c1917" };
+const hairStyle = m => adj.hair || (m ? "short" : "long");
+const hairColor = () => HAIRC[adj.hairColor] || HAIRC.braun;
 let demo = false, mode = "now", skin = get("track.body3d.skin", 1);
 const SKINS = ["#f3d4bd", "#e2b896", "#c69072", "#9a6648", "#6b4430"];
 
@@ -274,7 +279,7 @@ function resize() {
 let figCount = 1;
 function frame() {
   const two = figCount > 1, aspect = camera.aspect || 1;
-  const needW = two ? 2.0 : 1.0, needH = 2.05;
+  const needW = (two ? 2.2 : 1.05) * (posing ? 1.1 : 1), needH = 2.05;
   const vf = camera.fov * Math.PI / 180;
   const distH = needH / 2 / Math.tan(vf / 2), distW = needW / 2 / Math.tan(vf / 2) / aspect;
   const dist = Math.max(distH, distW) * 1.08;
@@ -311,12 +316,13 @@ async function loadModel() {
     const d = new Int16Array(buf, o, t.n * 3); o += t.n * 6;
     T[t.name] = { idx, d, s: t.s };
   });
+  const WG = {}; (hdr.wgroups || []).forEach(g => { WG[g] = new Uint8Array(buf, o, hdr.nv); o += hdr.nv; });
   // Ruhepose-Infos: Höhe, Bereiche für Unterwäsche, Augen
   let minY = 1e9, maxY = -1e9;
   for (let i = 0; i < hdr.nv; i++) { const y = base[i * 3 + 1]; if (y < minY) minY = y; if (y > maxY) maxY = y; }
   const eye = new Set();
   ["helper-l-eye", "helper-r-eye"].forEach(g => { const [s, c] = hdr.groups[g]; for (let i = s; i < s + c; i++) eye.add(index[i]); });
-  MODEL = { hdr, base, index, T, minY, maxY, eye };
+  MODEL = { hdr, base, index, T, minY, maxY, eye, WG, J: hdr.joints || {} };
 }
 
 /* Gewichte der MakeHuman-Ziele aus Geschlecht, Muskeln, Gewicht, Größe usw. */
@@ -363,6 +369,10 @@ function morphParams(p) {
   d.vshape = (m ? U * .3 : 0) + A("vshape");
   ["shoulders", "delt", "calf", "neck", "dneck", "butt", "legs"].forEach(k => d[k] = (d[k] || 0) + A(k));
   d.foremus = A("forearm") + lean * .3;
+  if (posing) { d.armmus = (d.armmus || 0) + .9; d.foremus += .6; }
+  // Comic-Muskeln: trainierte Körper deutlich muskulöser zeigen
+  const mb = clamp((U - .45) * 2.2, 0, 1.2) * (m ? 1 : .55);
+  [["pecs", .7], ["delt", .9], ["armmus", .8], ["foremus", .5], ["legmus", .7], ["calfmus", .6], ["lats", .6], ["vshape", .5], ["neck", .3]].forEach(([k, f]) => d[k] = (d[k] || 0) + mb * f);
   if (p.fx) for (const k in p.fx) d[k] = (d[k] || 0) + p.fx[k];
   // Starkes Übergewicht: mehr Volumen an Rumpf, Taille, Armen und Beinen, als die Grundform allein zeigt
   const ob = clamp((bmi - 27) / 10, 0, 1);
@@ -399,6 +409,24 @@ function restAttr() {
   for (let i = 0; i < n; i++) { r[i * 3] = (B[i * 3 + 1] - M.minY) / H; r[i * 3 + 1] = Math.abs(B[i * 3]); r[i * 3 + 2] = B[i * 3 + 2]; }
   return M.rest = r;
 }
+function armAttr() {
+  const M = MODEL; if (M.armw) return M.armw;
+  const n = M.hdr.nv, a = new Float32Array(n * 2);
+  if (M.WG.up) for (let i = 0; i < n; i++) { a[i * 2] = (M.WG.up[i] + M.WG.sh[i] * .3) / 255; a[i * 2 + 1] = (M.WG.fo[i] + M.WG.ha[i]) / 255; }
+  return M.armw = a;
+}
+/* Haar-Schale: Kopfhaut-Dreiecke, entlang der Normalen nach außen geschoben */
+function hairBase() {
+  const M = MODEL; if (M.hairB) return M.hairB;
+  const r = restAttr(), ok = i => { const y = r[i * 3], z = r[i * 3 + 2]; return y > .88 && z < (y - .905) * 30 - .05; };
+  const [st, ct] = M.hdr.groups.body, map = new Map(), verts = [], idx = [];
+  for (let k = st; k < st + ct; k += 3) {
+    const a = M.index[k], b = M.index[k + 1], c = M.index[k + 2];
+    if (!(ok(a) && ok(b) && ok(c))) continue;
+    [a, b, c].forEach(v => { if (!map.has(v)) { map.set(v, verts.length); verts.push(v); } idx.push(map.get(v)); });
+  }
+  return M.hairB = { verts, idx };
+}
 function figure(i) {
   if (POOL[i]) return POOL[i];
   const T = THREE, M = MODEL, g = new T.BufferGeometry();
@@ -410,13 +438,14 @@ function figure(i) {
   g.addGroup(gr.body[0], gr.body[1], 0);
   g.addGroup(gr["helper-l-eye"][0], gr["helper-l-eye"][1] + gr["helper-r-eye"][1], 1);
   const U = { uCloth: { value: new T.Color() }, uHair: { value: new T.Color(0x2a211b) }, uTop: { value: 0 }, uHairOn: { value: 1 } };
-  U.uAbs = { value: 0 }; U.uPec = { value: 0 };
+  U.uAbs = { value: 0 }; U.uPec = { value: 0 }; U.uVein = { value: 0 };
+  g.setAttribute("armw", new T.BufferAttribute(armAttr(), 2));
   const skinM = new T.MeshToonMaterial({ gradientMap: toonRamp() });
   // Kleidung und Haare werden im Shader aus der Ruhepose-Position gefärbt: saubere Kanten, die sich mit dem Körper mitverformen
   skinM.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, U);
-    sh.vertexShader = "attribute vec3 rest;\nvarying vec3 vRest;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvRest = rest;");
-    sh.fragmentShader = "uniform vec3 uCloth;uniform vec3 uHair;uniform float uTop;uniform float uHairOn;uniform float uAbs;uniform float uPec;\nvarying vec3 vRest;\n" + sh.fragmentShader.replace("#include <color_fragment>", `#include <color_fragment>
+    sh.vertexShader = "attribute vec3 rest;attribute vec2 armw;\nvarying vec3 vRest;varying vec2 vArm;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvRest = rest; vArm = armw;");
+    sh.fragmentShader = "uniform vec3 uCloth;uniform vec3 uHair;uniform float uTop;uniform float uHairOn;uniform float uAbs;uniform float uPec;uniform float uVein;\nvarying vec3 vRest;varying vec2 vArm;\n" + sh.fragmentShader.replace("#include <color_fragment>", `#include <color_fragment>
       float y = vRest.x, ax = vRest.y, z = vRest.z;
       float shorts = step(.392, y) * step(y, .553 + .004 * ax) * step(ax, 2.3);
       float top = uTop * step(.668, y) * step(y, .732) * step(ax, 1.75);
@@ -434,7 +463,18 @@ function figure(i) {
       float pecY = .697 + .018 * ax * ax;
       float pecL = (1. - step(.0055, abs(y - pecY))) * step(.08, ax) * step(ax, 1.25) * front * uPec;
       float stern = (1. - step(.03, ax)) * step(.70, y) * step(y, .755) * front * uPec;
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.36, .2, .13), .75 * clamp(max(max(absL, pecL), stern), 0., 1.) * (1. - max(shorts, top)));`);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.36, .2, .13), .75 * clamp(max(max(absL, pecL), stern), 0., 1.) * (1. - max(shorts, top)));
+      // Adern an Unterarmen und Bizeps (Comic), nur bei wenig Körperfett
+      vec3 rp = vec3(ax, y * 16.66, z);
+      float fa = smoothstep(.35, .7, vArm.y), ua = smoothstep(.55, .85, vArm.x) * step(ax, 2.9);
+      float along = dot(rp, normalize(vec3(.72, -.64, 1.)) ), across = dot(rp, normalize(vec3(.66, .75, -.1)));
+      float v1 = abs(across - .25 + .18 * sin(along * 3.1) + .06 * sin(along * 9.));
+      float v2 = abs(across + .2 + .15 * sin(along * 2.3 + 1.7));
+      float v3 = abs(across + .05 + .5 * (along - 3.) * .3 + .1 * sin(along * 5.));
+      float vein = (1. - smoothstep(.03, .055, min(min(v1, v2), v3))) * fa;
+      float ualong = dot(rp, normalize(vec3(.64, -.77, 0.))), uacross = z - .35 + .12 * sin(ualong * 4.);
+      vein = max(vein, (1. - smoothstep(.02, .038, abs(uacross))) * ua * step(.1, z));
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.27, .38, .5), .85 * vein * uVein);`);
   };
   const eyeM = new T.MeshToonMaterial({ vertexColors: true, gradientMap: toonRamp() });
   const mesh = new T.Mesh(g, [skinM, eyeM]);
@@ -444,7 +484,20 @@ function figure(i) {
   const hideM = new T.MeshBasicMaterial({ visible: false });
   const line = new T.Mesh(g, [lineM, hideM]);
   const grp = new T.Group(); grp.add(mesh); grp.add(line);
-  POOL[i] = { grp, mesh, line, g, skinM, U };
+  // Haare: Schale + (bei langen Haaren) Vorhang nach hinten
+  const hb = hairBase(), hg = new T.BufferGeometry();
+  hg.setAttribute("position", new T.BufferAttribute(new Float32Array(hb.verts.length * 3), 3));
+  hg.setIndex(hb.idx);
+  const hairM = new T.MeshToonMaterial({ gradientMap: toonRamp() });
+  const hair = new T.Mesh(hg, hairM), hairLine = new T.Mesh(hg, lineM);
+  const CK = 14, CA = 22, cg = new T.BufferGeometry(), cidx = [];
+  cg.setAttribute("position", new T.BufferAttribute(new Float32Array((CK + 1) * (CA + 1) * 3), 3));
+  for (let k = 0; k < CK; k++) for (let a = 0; a < CA; a++) { const p0 = k * (CA + 1) + a, p1 = p0 + 1, p2 = p0 + CA + 1, p3 = p2 + 1; cidx.push(p0, p2, p1, p1, p2, p3); }
+  cg.setIndex(cidx);
+  const curtain = new T.Mesh(cg, new T.MeshToonMaterial({ gradientMap: toonRamp(), side: T.DoubleSide }));
+  curtain.userData = { CK, CA };
+  grp.add(hair); grp.add(hairLine); grp.add(curtain);
+  POOL[i] = { grp, mesh, line, g, skinM, U, hair, hairLine, hg, hairM, curtain };
   return POOL[i];
 }
 
@@ -453,8 +506,10 @@ function paint(F, p) {
   F.skinM.color.set(SKINS[skin] || SKINS[1]);
   F.U.uCloth.value.set(p.m ? 0x2f8f5f : 0xd2496e);
   F.U.uTop.value = p.m ? 0 : 1;
-  F.U.uHairOn.value = showHair ? 1 : 0;
+  F.U.uHairOn.value = hairStyle(p.m) === "none" ? 0 : 1;
+  F.U.uHair.value.set(hairColor());
   const lean = clamp(((p.m ? 17 : 24) - p.bf) / 8, 0, 1), fx = p.fx || {};
+  F.U.uVein.value = clamp(((p.m ? 14 : 20) - p.bf) / 6, 0, 1) * clamp(.4 + (p.ffmi - (p.m ? 18 : 15)) / 6 + (fx.armmus || 0) * .4, 0, 1);
   F.U.uAbs.value = clamp(lean * (.7 + .5 * clamp((p.ffmi - (p.m ? 18 : 15)) / 5, 0, 1)) + (fx.belly ? -fx.belly * .8 : 0) * lean, 0, 1);
   F.U.uPec.value = p.m ? clamp((p.ffmi - 19) / 4 + (fx.pecs || 0) * .5 + (+adj.pecs || 0) * .4, 0, 1) * clamp((28 - p.bf) / 10, 0, 1) : 0;
   // Augen: vorderste Punkte dunkel (Iris), Rest weiß
@@ -463,9 +518,85 @@ function paint(F, p) {
   F.g.attributes.color.needsUpdate = true;
 }
 
+/* Pose „Doppel-Bizeps“: Oberarme waagerecht zur Seite, Unterarme nach oben, Fäuste.
+   Lineares Skinning mit den Gewichten des MakeHuman-Skeletts (CC0). */
+let posing = get("track.body3d.pose", true);
+function jpos(P, n) { const v = MODEL.J[n], c = [0, 0, 0]; v.forEach(i => { c[0] += P[i * 3]; c[1] += P[i * 3 + 1]; c[2] += P[i * 3 + 2]; }); return new THREE.Vector3(c[0] / v.length, c[1] / v.length, c[2] / v.length); }
+function pose(P) {
+  const T = THREE, B = MODEL.base, W = MODEL.WG, n = MODEL.hdr.nv, v = new T.Vector3(), a = new T.Vector3(), b = new T.Vector3();
+  const sides = ["L", "R"].map((sd, k) => {
+    const sg = k ? -1 : 1;
+    const S = jpos(P, "upperarm01." + sd + "____head"), E = jpos(P, "lowerarm01." + sd + "____head"), Wr = jpos(P, "wrist." + sd + "____head");
+    const qS = new T.Quaternion().setFromUnitVectors(E.clone().sub(S).normalize(), new T.Vector3(sg, .02, .1).normalize());
+    const qSh = new T.Quaternion().slerp(qS, .45);
+    const E2 = E.clone().sub(S).applyQuaternion(qS).add(S), W2 = Wr.clone().sub(S).applyQuaternion(qS).add(S);
+    const qE = new T.Quaternion().setFromUnitVectors(W2.clone().sub(E2).normalize(), new T.Vector3(-sg * .18, 1, .18).normalize());
+    const W3 = W2.clone().sub(E2).applyQuaternion(qE).add(E2);
+    return { S, E2, qS, qSh, qE, W3 };
+  });
+  for (let i = 0; i < n; i++) {
+    const ws = W.sh[i] / 255, wu = W.up[i] / 255, wf = W.fo[i] / 255, wh = W.ha[i] / 255, sum = ws + wu + wf + wh;
+    if (sum < .002) continue;
+    const s = sides[B[i * 3] >= 0 ? 0 : 1];
+    v.set(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]);
+    const out = v.clone().multiplyScalar(Math.max(0, 1 - sum));
+    if (ws) out.addScaledVector(a.copy(v).sub(s.S).applyQuaternion(s.qSh).add(s.S), ws);
+    if (wu) out.addScaledVector(a.copy(v).sub(s.S).applyQuaternion(s.qS).add(s.S), wu);
+    if (wf + wh) {
+      a.copy(v).sub(s.S).applyQuaternion(s.qS).add(s.S).sub(s.E2).applyQuaternion(s.qE).add(s.E2);
+      if (wf) out.addScaledVector(a, wf);
+      if (wh) { b.copy(a).sub(s.W3).multiplyScalar(.42).add(s.W3); out.addScaledVector(b, wh); }  // Faust: Hand zusammenziehen
+    }
+    if (sum > 1) out.multiplyScalar(1 / sum);
+    P[i * 3] = out.x; P[i * 3 + 1] = out.y; P[i * 3 + 2] = out.z;
+  }
+}
+
+function hairUpdate(F, p) {
+  const st = hairStyle(p.m), P = F.g.attributes.position.array, N = F.g.attributes.normal.array, r = restAttr();
+  const on = st !== "none" && st !== "short";
+  F.hair.visible = F.hairLine.visible = on; F.curtain.visible = on && st === "long";
+  F.hairM.color.set(hairColor()); F.curtain.material.color.set(hairColor());
+  if (!on) return;
+  const hb = hairBase(), H = F.hg.attributes.position.array, curly = st === "curly";
+  hb.verts.forEach((v, j) => {
+    const y = r[v * 3], x = MODEL.base[v * 3], z = r[v * 3 + 2];
+    let t = .12 + .22 * clamp((y - .9) / .08, 0, 1);
+    if (curly) t = .3 + .25 * clamp((y - .9) / .08, 0, 1) + .12 * (Math.sin(x * 7.1) * Math.sin(y * 210) + Math.sin(z * 6.3 + x * 3));
+    H[j * 3] = P[v * 3] + N[v * 3] * t; H[j * 3 + 1] = P[v * 3 + 1] + N[v * 3 + 1] * t; H[j * 3 + 2] = P[v * 3 + 2] + N[v * 3 + 2] * t;
+  });
+  F.hg.attributes.position.needsUpdate = true; F.hg.computeVertexNormals(); F.hg.computeBoundingSphere();
+  if (st !== "long") return;
+  // Langer Vorhang: vom Hinterkopf bis zu den Schulterblättern, um Rumpf und Schultern herum
+  const { CK, CA } = F.curtain.userData, C = F.curtain.geometry.attributes.position.array;
+  const c1 = jpos(P, "head____head"), c2 = jpos(P, "head____tail"), cx = (c1.x + c2.x) / 2, cz = (c1.z + c2.z) / 2 - .15, top = c1.y + (c2.y - c1.y) * .55;
+  let R = 0; hb.verts.forEach(v => { R = Math.max(R, Math.hypot(P[v * 3] - cx, P[v * 3 + 2] - cz)); });
+  const bot = top - 5.2, A0 = -1.8, A1 = 1.8;
+  const ext = new Float32Array((CK + 1) * (CA + 1)), W = MODEL.WG, n = MODEL.hdr.nv;
+  for (let i = 0; i < n; i++) {
+    if (W.up && (W.up[i] + W.fo[i] + W.ha[i]) > 60) continue;
+    const y = P[i * 3 + 1]; if (y > top || y < bot - .3) continue;
+    const k = Math.round((top - y) / (top - bot) * CK), dx = P[i * 3] - cx, dz = P[i * 3 + 2] - cz;
+    const ang = Math.atan2(dx, -dz); if (ang < A0 - .2 || ang > A1 + .2) continue;
+    const a = Math.round((clamp(ang, A0, A1) - A0) / (A1 - A0) * CA), d = Math.hypot(dx, dz);
+    for (const kk of [k - 1, k, k + 1]) if (kk >= 0 && kk <= CK) { const q = kk * (CA + 1) + a; if (d > ext[q]) ext[q] = d; }
+  }
+  for (let k = 0; k <= CK; k++) for (let a = 0; a <= CA; a++) {
+    const t = k / CK, ang = A0 + (A1 - A0) * a / CA, q = k * (CA + 1) + a;
+    const wave = .08 * Math.sin(a * 1.7 + k * .9);
+    const side = Math.abs(ang) / A1, len = 1 - .35 * side * side;            // vorne kürzer, damit das Gesicht frei bleibt
+    const yy = top - (top - bot) * t * len;
+    let rad = Math.max(R * (1 - .05 * t) + .05, ext[q] + .22) + wave + t * .25;
+    if (t < .15) rad = Math.max(rad, R + .06);
+    C[q * 3] = cx + Math.sin(ang) * rad; C[q * 3 + 1] = yy; C[q * 3 + 2] = cz - Math.cos(ang) * rad;
+  }
+  F.curtain.geometry.attributes.position.needsUpdate = true; F.curtain.geometry.computeVertexNormals(); F.curtain.geometry.computeBoundingSphere();
+}
+
 function update(F, p) {
   const P = F.g.attributes.position.array;
   blend(morphParams(p), P);
+  if (posing && MODEL.J["upperarm01.L____head"]) pose(P);
   let minY = 1e9, maxY = -1e9;
   for (let i = 1; i < P.length; i += 3) { if (P[i] < minY) minY = P[i]; if (P[i] > maxY) maxY = P[i]; }
   F.g.attributes.position.needsUpdate = true;
@@ -474,6 +605,8 @@ function update(F, p) {
   const k = p.h / (maxY - minY);
   F.mesh.scale.setScalar(k); F.mesh.position.y = -minY * k;
   F.line.scale.setScalar(k); F.line.position.y = -minY * k;
+  hairUpdate(F, p);
+  [F.hair, F.hairLine, F.curtain].forEach(o => { o.scale.setScalar(k); o.position.y = -minY * k; });
 }
 
 /* ---------- Darstellung ---------- */
@@ -545,7 +678,7 @@ function render() {
   figs.forEach(([p], i) => {
     const F = figure(i); update(F, p);
     F.grp.scale.setScalar(1.8 / maxH);
-    F.grp.position.x = figs.length > 1 ? (i ? .5 : -.5) : 0;
+    F.grp.position.x = figs.length > 1 ? (i ? 1 : -1) * (posing ? .58 : .5) : 0;
     F.grp.rotation.y = rotY;
     root.add(F.grp);
   });
@@ -592,7 +725,9 @@ const pctTxt = v => v === 0 ? "normal" : (v > 0 ? "+" : "") + v + " %";
 function adjUI() {
   const pr = profile(), sx = demo ? (adj.sex || "m") : pr.sex;
   $("b3Sex").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.s === sx));
-  $("b3HairT").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", (b.dataset.h === "1") === !!showHair));
+  $("b3HairT").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.h === hairStyle(sx === "m")));
+  $("b3HairC").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.c === (adj.hairColor || "braun")));
+  $("b3Pose").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", (b.dataset.p === "1") === !!posing));
   $("b3Sliders").querySelectorAll("input").forEach(i => { const v = Math.round((+adj[i.name] || 0) * 100); i.value = v; i.nextElementSibling.textContent = pctTxt(v); });
 }
 $("b3Sliders").innerHTML = ADJ.map(([k, l]) => `<label class="b3-sl"><span>${esc(l)}</span><input type="range" name="${k}" min="-100" max="100" step="5" value="0"><output>normal</output></label>`).join("");
@@ -602,8 +737,11 @@ $("b3Sliders").addEventListener("input", e => {
   i.nextElementSibling.textContent = pctTxt(+i.value); rerender();
 });
 $("b3Sex").onclick = e => { const b = e.target.closest("button"); if (!b) return; adj.sex = b.dataset.s; set("track.body3d.adjust", adj); adjUI(); render(); };
-$("b3HairT").onclick = e => { const b = e.target.closest("button"); if (!b) return; showHair = b.dataset.h === "1"; set("track.body3d.hair", showHair); adjUI(); render(); };
-$("b3Reset").onclick = () => { adj = {}; set("track.body3d.adjust", adj); showHair = true; set("track.body3d.hair", true); adjUI(); render(); };
+$("b3HairT").onclick = e => { const b = e.target.closest("button"); if (!b) return; adj.hair = b.dataset.h; set("track.body3d.adjust", adj); adjUI(); render(); };
+Object.keys(HAIRC).forEach(c => { const b = document.createElement("button"); b.style.background = HAIRC[c]; b.dataset.c = c; b.title = b.ariaLabel = "Haarfarbe " + c; $("b3HairC").appendChild(b); });
+$("b3HairC").onclick = e => { const b = e.target.closest("button"); if (!b) return; adj.hairColor = b.dataset.c; set("track.body3d.adjust", adj); adjUI(); render(); };
+$("b3Pose").onclick = e => { const b = e.target.closest("button"); if (!b) return; posing = b.dataset.p === "1"; set("track.body3d.pose", posing); adjUI(); render(); };
+$("b3Reset").onclick = () => { adj = {}; set("track.body3d.adjust", adj); adjUI(); render(); };
 adjUI();
 
 /* ---------- Zukunfts-Ich ---------- */

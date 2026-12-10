@@ -360,9 +360,9 @@ details{margin-top:12px;font-size:14px;color:var(--mute)}
   <button data-v="need">Mein Bedarf</button>
 </nav>
 
-<script src="vendor/zxing-library.min.js?v=1210k"></script>
-<script src="fastfood.js?v=1210k"></script>
-<script src="meals.js?v=1210k"></script>
+<script src="vendor/zxing-library.min.js?v=1210l"></script>
+<script src="fastfood.js?v=1210l"></script>
+<script src="meals.js?v=1210l"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -629,12 +629,12 @@ $("prev").onclick=()=>{$("day").value=shift($("day").value,-1);render()};
 $("next").onclick=()=>{$("day").value=shift($("day").value,1);render()};
 $("day").addEventListener("change",()=>{if(!$("day").value)$("day").value=today();render()});
 $("addHere").onclick=()=>{const d=$("day").value;view("scan");resetForm();$("fD").value=d;msg("Neuer Eintrag für "+parseDay(d).toLocaleDateString("de-DE")+".")};
-$("exp").onclick=async()=>{const t=JSON.stringify({v:1,entries,goal:store.get("track.goal",2200),profile:store.get("track.profile",null),body:store.get("track.body",[]),habits:store.get("track.habits",{}),mood:store.get("track.mood",[]),cycle:store.get("track.cycle",null),coach:store.get("track.coach",null)});
+$("exp").onclick=async()=>{const t=JSON.stringify({v:1,entries,goal:store.get("track.goal",2200),profile:store.get("track.profile",null),body:store.get("track.body",[]),habits:store.get("track.habits",{}),mood:store.get("track.mood",[]),blood:store.get("track.blood",[]),health:store.get("track.health",{}),cycle:store.get("track.cycle",null),coach:store.get("track.coach",null)});
   try{await navigator.clipboard.writeText(t);$("bmsg").textContent="Sicherung kopiert ("+entries.length+" Einträge). In Notizen einfügen."}catch(e){$("imp").hidden=false;$("imp").value=t;$("bmsg").textContent="Text unten markieren und kopieren."}};
 $("impBtn").onclick=()=>{
   if($("imp").hidden){$("imp").hidden=false;$("imp").value="";$("imp").focus();$("bmsg").textContent="Sicherung einfügen und nochmal tippen.";return}
   try{const j=JSON.parse($("imp").value);if(!Array.isArray(j.entries))throw 0;const ids=new Set(entries.map(e=>e.id));let n=0;j.entries.forEach(e=>{if(e&&e.id&&!ids.has(e.id)){entries.push(e);n++}});save();
-    if(j.profile&&!store.get("track.profile",null))store.set("track.profile",j.profile);if(Array.isArray(j.body)){const b=store.get("track.body",[]),bi=new Set(b.map(x=>x.id));j.body.forEach(x=>{if(x&&x.id&&x.date&&!bi.has(x.id)){b.push(x);n++}});store.set("track.body",b);window.dispatchEvent(new CustomEvent("track:body"))}if(j.habits&&typeof j.habits==="object"){const h=store.get("track.habits",{});Object.keys(j.habits).forEach(k=>{if(!h[k]){h[k]=j.habits[k];n++}});store.set("track.habits",h)}if(j.coach&&!store.get("track.coach",null))store.set("track.coach",j.coach);if(Array.isArray(j.mood)){const mm=store.get("track.mood",[]),mi=new Set(mm.map(x=>x.id));j.mood.forEach(x=>{if(x&&x.id&&!mi.has(x.id)){mm.push(x);n++}});store.set("track.mood",mm)}if(j.cycle&&typeof j.cycle==="object"){const c=store.get("track.cycle",{periods:[],days:{}}),ps=new Set((c.periods||[]).map(x=>x.start));c.periods=c.periods||[];(j.cycle.periods||[]).forEach(x=>{if(x&&x.start&&!ps.has(x.start))c.periods.push(x)});c.days=Object.assign({},j.cycle.days||{},c.days||{});if(c.on==null&&j.cycle.on!=null)c.on=j.cycle.on;store.set("track.cycle",c)}$("bmsg").textContent=n+" Einträge wiederhergestellt.";$("imp").hidden=true;render()}
+    if(j.profile&&!store.get("track.profile",null))store.set("track.profile",j.profile);if(Array.isArray(j.body)){const b=store.get("track.body",[]),bi=new Set(b.map(x=>x.id));j.body.forEach(x=>{if(x&&x.id&&x.date&&!bi.has(x.id)){b.push(x);n++}});store.set("track.body",b);window.dispatchEvent(new CustomEvent("track:body"))}if(j.habits&&typeof j.habits==="object"){const h=store.get("track.habits",{});Object.keys(j.habits).forEach(k=>{if(!h[k]){h[k]=j.habits[k];n++}});store.set("track.habits",h)}if(j.coach&&!store.get("track.coach",null))store.set("track.coach",j.coach);if(Array.isArray(j.blood)){const bb=store.get("track.blood",[]),bi=new Set(bb.map(x=>x.id));j.blood.forEach(x=>{if(x&&x.id&&!bi.has(x.id)){bb.push(x);n++}});store.set("track.blood",bb)}if(j.health&&typeof j.health==="object"){const hh=store.get("track.health",{});Object.keys(j.health).forEach(k=>{if(!hh[k]){hh[k]=j.health[k];n++}});store.set("track.health",hh)}if(Array.isArray(j.mood)){const mm=store.get("track.mood",[]),mi=new Set(mm.map(x=>x.id));j.mood.forEach(x=>{if(x&&x.id&&!mi.has(x.id)){mm.push(x);n++}});store.set("track.mood",mm)}if(j.cycle&&typeof j.cycle==="object"){const c=store.get("track.cycle",{periods:[],days:{}}),ps=new Set((c.periods||[]).map(x=>x.start));c.periods=c.periods||[];(j.cycle.periods||[]).forEach(x=>{if(x&&x.start&&!ps.has(x.start))c.periods.push(x)});c.days=Object.assign({},j.cycle.days||{},c.days||{});if(c.on==null&&j.cycle.on!=null)c.on=j.cycle.on;store.set("track.cycle",c)}$("bmsg").textContent=n+" Einträge wiederhergestellt.";$("imp").hidden=true;render()}
   catch(e){$("bmsg").textContent="Das sieht nicht nach einer Sicherung aus."}};
 
 /* ---------- Tagesbedarf ---------- */
@@ -857,16 +857,17 @@ $("strip").onclick=e=>{
 $("undoBtn").onclick=()=>{if(!lastAdd)return;entries=entries.filter(x=>x.id!==lastAdd);save();render();renderQuick();renderStrip();lastAdd=null;$("undo").hidden=true};
 window.addEventListener("track:view",e=>{if(e.detail==="diary")renderStrip()});
 
-$("day").value=today();resetForm();need();healthHash();renderQuick();setDish(dish,true);renderStrip();$("ver").textContent="Version 10.12.2026 k";
+$("day").value=today();resetForm();need();healthHash();renderQuick();setDish(dish,true);renderStrip();$("ver").textContent="Version 10.12.2026 l";
 }
 </script>
-<script src="body.js?v=1210k"></script>
-<script src="habits.js?v=1210k"></script>
-<script src="coach.js?v=1210k"></script>
-<script src="mood.js?v=1210k"></script>
-<script src="askclaude.js?v=1210k"></script>
-<script src="extras.js?v=1210k"></script>
-<script src="body3d.js?v=1210k"></script>
-<script src="health-native.js?v=1210k"></script>
+<script src="body.js?v=1210l"></script>
+<script src="habits.js?v=1210l"></script>
+<script src="coach.js?v=1210l"></script>
+<script src="mood.js?v=1210l"></script>
+<script src="health.js?v=1210l"></script>
+<script src="askclaude.js?v=1210l"></script>
+<script src="extras.js?v=1210l"></script>
+<script src="body3d.js?v=1210l"></script>
+<script src="health-native.js?v=1210l"></script>
 </body>
 </html>

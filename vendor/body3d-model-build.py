@@ -17,7 +17,11 @@ def _cls(f):
 _b=faces.pop('body')
 for k in ('skin','shorts','top','scalp'): faces[k]=[f for f in _b if _cls(f)==k]
 groups=['body','helper-l-eye','helper-r-eye']; faces['body']=_b
-used=sorted(set(i for g in groups for f in faces[g] for i in f))
+import json as _j
+SK=_j.load(open(D+'rigs/default.mhskel')); WT=_j.load(open(D+'rigs/default_weights.mhw'))['weights']
+JN=[f'{b}.{sd}____head' for b in ('upperarm01','lowerarm01','wrist','clavicle','shoulder01') for sd in 'LR']+['head____head','head____tail','neck01____head']
+JN=[n for n in JN if n in SK['joints']]
+used=sorted(set(i for g in groups for f in faces[g] for i in f)|set(i for n in JN for i in SK['joints'][n]))
 remap={o:n for n,o in enumerate(used)}
 tri={}
 for g in groups:
@@ -61,6 +65,17 @@ lr={'armfat':'upperarm-fat','armmus':'upperarm-muscle','delt':'upperarm-shoulder
 for k,p in lr.items():
     for s in ('incr','decr'): add(f'{k}-{s}',f'armslegs/l-{p}-{s}.target',f'armslegs/r-{p}-{s}.target')
 hdr={'nv':len(used),'groups':{},'targets':[]}
+hdr['joints']={n:[remap[i] for i in SK['joints'][n]] for n in JN}
+BG={'sh':['shoulder01'],'up':['upperarm01','upperarm02'],'fo':['lowerarm01','lowerarm02','wrist'],'ha':[k[:-2] for k in WT if k.endswith('.L') and (k.startswith('finger') or k.startswith('metacarpal'))]}
+wb=b''
+hdr['wgroups']=list(BG)
+for g,bones in BG.items():
+    arr=[0.0]*len(used)
+    for bn in bones:
+        for sd in 'LR':
+            for i,w in WT.get(f'{bn}.{sd}',[]):
+                if i in remap: arr[remap[i]]+=w
+    wb+=bytes(min(255,round(x*255)) for x in arr)
 body=b''.join(struct.pack('<3f',*V[o]) for o in used)
 off=0;ib=b''
 for g in groups:
@@ -75,7 +90,7 @@ for name,d in T:
     if len(items)%2: tb+=b'\0\0'
     tb+=b''.join(struct.pack('<3h',*[round(c/sc) for c in v]) for k,v in items)
 h=json.dumps(hdr,separators=(',',':')).encode(); h+=b' '*((4-len(h)%4)%4)
-raw=struct.pack('<I',len(h))+h+body+ib+(b'\0\0' if len(ib)%4 else b'')+tb
+raw=struct.pack('<I',len(h))+h+body+ib+(b'\0\0' if len(ib)%4 else b'')+tb+wb
 out=sys.argv[1]
 open(out,'wb').write(gzip.compress(raw,9))
 print(len(raw),os.path.getsize(out),len(T),len(used))

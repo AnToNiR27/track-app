@@ -284,6 +284,7 @@ window.addEventListener("track:view",e=>{if(e.detail==="coach"){sec.hidden=false
 window.addEventListener("track:body",()=>{if(!sec.hidden)render()});
 window.addEventListener("track:habits",()=>{if(!sec.hidden)render()});
 window.addEventListener("track:mood",()=>{if(!sec.hidden)render()});
+window.addEventListener("track:health",()=>{if(!sec.hidden)render()});
 window.addEventListener("storage",()=>{if(!sec.hidden)render()});
 
 function bodyTab(){const b=[...document.querySelectorAll("nav button")].find(x=>/body|körper|koerper/i.test(x.dataset.v||""));return b&&b.dataset.v}
@@ -323,7 +324,12 @@ function render(){
     if(gap>15)todo.push(["🥚","Noch "+gap+" g Eiweiß","Zum Beispiel "+protIdeas(gap,D.goalK?D.goalK-td.k:0)+"."]);
     else todo.push(["💪","Eiweißziel erreicht","Deine Muskeln sagen danke."]);
   }
-  if(D.coach.plan){
+  const HT=window.TrackHealth?TrackHealth.today():{},sickNow=HT.state==="sick"||HT.state==="coming";
+  if(HT.state==="sick"){const hard=(HT.sym||[]).some(x=>/Fieber|Gliederschmerzen|Husten|Übelkeit|Erbrechen|Durchfall|Bauch/.test(x))||Number(HT.temp)>=38;
+    todo.push(["🤒","Gute Besserung!",hard?"Heute kein Training. Mit Fieber oder Beschwerden im ganzen Körper ist Sport gefährlich fürs Herz. Viel trinken, Tee, schlafen.":"Nur Schnupfen oder Halsweh? Ein lockerer Spaziergang ist okay, hartes Training nicht. Viel trinken und früh schlafen.",`<button data-go="diary">Tipps ansehen</button>`])}
+  else if(HT.state==="coming")todo.push(["🤧","Du wirst vielleicht krank","Heute Training nur ganz locker oder Pause, früh ins Bett, viel trinken (Tee, Wasser), kein Alkohol. Obst und Gemüse essen."]);
+  if(sickNow){}
+  else if(D.coach.plan){
     const doneToday=D.coach.log.some(l=>l.date===t);
     const keys=SPLIT[D.coach.plan.days]||SPLIT[3],next=keys[D.coach.log.length%keys.length];
     const week=D.coach.log.filter(l=>daysBetween(l.date,t)<7).length;
@@ -353,6 +359,13 @@ function render(){
     const ph=TrackMood.cycleOn()?TrackMood.phase(t):null;
     if(ph&&ph.ph==="pms")todo.push(["🌸","Die Tage vor deiner Periode","Mehr Hunger und 0,5–2 kg mehr auf der Waage (Wasser) sind jetzt normal. Nicht verunsichern lassen. Eine kleine Extra-Portion Eiweiß oder Obst ist okay."]);
     else if(ph&&ph.ph==="men")todo.push(["🌸","Periode, Zyklustag "+ph.day,"Hör auf deinen Körper. Leichtes Training und Spazierengehen können Krämpfe lindern. Eisenreich essen (Fleisch, Hülsenfrüchte, Haferflocken)."]);
+  }
+  if(window.TrackHealth){
+    const wg=TrackHealth.waterGoal(t),wh=num((get("track.water",{})||{})[t]);
+    if(hour>=13&&wh<wg*0.6)todo.push(["💧","Noch "+fmt((wg-wh)/1000)+" l trinken","Dein Ziel heute: "+fmt(wg/1000)+" l. Stell dir eine Flasche sichtbar hin.",`<button data-go="diary">Wasser eintragen</button>`]);
+    const BC=TrackHealth.bloodCheck(t);
+    if(BC&&BC.items.length){todo.push(["🩸","Blutwerte-Check heute"+(BC.score!=null?": "+BC.score+" %":""),"Passend zu deinen Blutwerten vom "+new Date(BC.B.date).toLocaleDateString("de-DE")+":",
+      `<ul class="hl-check">${BC.items.map(i=>`<li><i>${i.ok===true?"✅":i.ok===false?"⬜":"☀️"}</i><span>${esc(i.txt)}</span></li>`).join("")}</ul>`])}
   }
   // Serie
   let streak=0,d=td.n?t:shift(t,-1);while(D.byDay[d]&&D.byDay[d].n){streak++;d=shift(d,-1)}
