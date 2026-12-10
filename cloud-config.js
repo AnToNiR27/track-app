@@ -5,6 +5,6 @@ window.NUVIO_CLOUD = {
   url: "https://vtyyxpakojrwgygrgtnq.supabase.co",
   key: "sb_publishable_eFPvv0tly-nsMWcBFZxkcw_-Hy843zm",
   // Anbieter, die in Supabase unter Authentication > Providers eingeschaltet sind:
-  google: false,
+  google: true,
   apple: false
 };
