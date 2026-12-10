@@ -22,6 +22,8 @@ const css = `
 #v-body3d .b3-modes button{flex:1 1 auto;padding:8px 10px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
 #v-body3d .b3-modes button[aria-pressed=true]{background:var(--green);color:#fff;border-color:var(--green)}
 #v-body3d .b3-stage{position:relative;height:min(62vh,480px);border-radius:14px;overflow:hidden;background:radial-gradient(ellipse at 50% 35%,light-dark(#ffffff,#2a2530),light-dark(#ece7e3,#141217));touch-action:pan-y;cursor:grab}
+#v-body3d .b3-svg{position:absolute;inset:0;display:flex;justify-content:center;align-items:stretch;gap:4px;padding:10px 6px 56px}
+#v-body3d .b3-svg svg{flex:1 1 0;height:100%;max-width:100%}
 #v-body3d .b3-stage canvas{display:block;width:100%;height:100%}
 #v-body3d .b3-tags{position:absolute;inset:auto 0 10px 0;display:flex;justify-content:space-around;pointer-events:none}
 #v-body3d .b3-tags span{background:rgba(0,0,0,.55);color:#fff;border-radius:10px;padding:4px 10px;font-size:13px;text-align:center;line-height:1.3}
@@ -69,14 +71,14 @@ const sec = document.createElement("section");
 sec.id = "v-body3d"; sec.hidden = true;
 sec.innerHTML = `
 <div class="card">
-  <h2>Dein 3D-Ich</h2>
+  <h2>Dein Comic-Ich</h2>
   <div class="b3-demo" id="b3Demo" hidden><span>Beispiel: 125 kg mit Bauch zu 84 kg mit Sixpack. Nicht deine Daten.</span><button class="b3-btn" id="b3DemoEnd">Beenden</button></div>
   <div class="b3-modes" id="b3Mode" role="group" aria-label="Ansicht">
     <button data-m="now" aria-pressed="true">Jetzt</button>
     <button data-m="cmp" aria-pressed="false">Vorher / Nachher</button>
     <button data-m="goal" aria-pressed="false">Zukunfts-Ich</button>
   </div>
-  <div class="b3-stage" id="b3Stage"><div class="b3-load" id="b3Load">3D wird geladen …</div><div class="b3-hint">Zum Drehen wischen</div><div class="b3-tags" id="b3Tags"></div></div>
+  <div class="b3-stage" id="b3Stage"><div class="b3-svg" id="b3Svg"></div><div class="b3-load" id="b3Load">Figur wird geladen …</div><div class="b3-hint" id="b3Hint">Zum Drehen wischen</div><div class="b3-tags" id="b3Tags"></div></div>
   <div class="b3-time" id="b3Time" hidden>
     <label for="b3Range" style="font-size:14px">Zeitreise: zieh den Regler und sieh deine Veränderung</label>
     <input type="range" id="b3Range" min="0" max="1000" value="1000">
@@ -90,7 +92,7 @@ sec.innerHTML = `
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="b3-btn" id="b3DemoBtn">Beispiel ansehen</button></div>
   </div>
   <details style="margin-top:12px"><summary>Wie entsteht die Figur?</summary>
-    <p>Die Figur ist ein echtes 3D-Menschenmodell (MakeHuman, frei nutzbar). Es wird aus deinen Zahlen geformt: Geschlecht, Größe, Gewicht, Körperfett und Umfänge (Bauch, Brust, Hüfte, Arm, Oberschenkel). Fehlt ein Wert, wird er geschätzt (Körperfett nach der Deurenberg-Formel aus BMI und Alter) und mit ≈ markiert. Unter „Figur anpassen“ kannst du jedes Körperteil selbst einstellen, damit die Figur dir ähnlicher wird. Ein Foto wird nicht in 3D umgewandelt: Das bräuchte spezielle KI auf einem Server, und dein Foto müsste dein Handy verlassen. Deshalb bleiben deine Fotos privat und dienen nur dem Vorher/Nachher-Vergleich.</p>
+    <p>Die Figur ist eine Comic-Zeichnung, die aus deinen Zahlen geformt wird: Geschlecht, Größe, Gewicht, Körperfett und Umfänge (Bauch, Brust, Hüfte, Arm, Oberschenkel). Fehlt ein Wert, wird er geschätzt (Körperfett nach der Deurenberg-Formel aus BMI und Alter) und mit ≈ markiert. Unter „Figur anpassen“ kannst du jedes Körperteil selbst einstellen, damit die Figur dir ähnlicher wird. Ein Foto wird nicht in 3D umgewandelt: Das bräuchte spezielle KI auf einem Server, und dein Foto müsste dein Handy verlassen. Deshalb bleiben deine Fotos privat und dienen nur dem Vorher/Nachher-Vergleich.</p>
   </details>
 </div>
 <div class="card" id="b3Fut" hidden>
@@ -139,7 +141,7 @@ const nav = document.querySelector("nav");
 let navBtn = null;
 if (nav) {
   navBtn = document.createElement("button");
-  navBtn.dataset.v = "body3d"; navBtn.textContent = "3D-Ich";
+  navBtn.dataset.v = "body3d"; navBtn.textContent = "Comic-Ich";
   nav.appendChild(navBtn);
   const n = nav.querySelectorAll("button").length;
   if (!getComputedStyle(nav).gridAutoFlow.includes("column")) nav.style.gridTemplateColumns = `repeat(${n},1fr)`;
@@ -156,6 +158,25 @@ if (nav) {
   });
 }
 addEventListener("track:view", e => { e.detail === "body3d" ? show() : hide(); });
+
+/* ---------- 2D-Comic-Figur (Standard) ---------- */
+const USE2D = true;
+let fig2d = null;
+function loadFig2d() {
+  if (window.TrackFigure) return Promise.resolve(true);
+  if (!fig2d) fig2d = new Promise(res => { const s = document.createElement("script"); s.src = "figure2d.js?v=" + (document.querySelector('script[src*="body3d.js"]')?.src.split("v=")[1] || "1"); s.onload = () => res(true); s.onerror = () => res(false); document.head.appendChild(s); });
+  return fig2d;
+}
+function fig2dParams(p) {
+  const m = p.m, bmi = p.kg / (p.h * p.h), ff = p.ffmi - Math.max(0, bmi - 25) * .35;
+  const mods = {};
+  for (const k in adj) if (typeof adj[k] === "number") mods[k] = adj[k];
+  if (p.fx) for (const k in p.fx) mods[k] = (mods[k] || 0) + p.fx[k];
+  const dev = k => p.meas && p.meas[k] ? clamp((p.meas[k] / p.base[k] - 1) * 4, -.8, .8) : 0;
+  mods.waist = (mods.waist || 0) + dev("waist"); mods.hips = (mods.hips || 0) + dev("hip"); mods.arm = (mods.arm || 0) + dev("arm"); mods.thigh = (mods.thigh || 0) + dev("thigh");
+  return { sex: m ? "m" : "w", fat: clamp(m ? (p.bf - 6) / 30 : (p.bf - 14) / 30, 0, 1), mus: clamp((m ? (ff - 17) / 7 : (ff - 14) / 6) + (+adj.muscle || 0) * .4, 0, 1),
+    skin: SKINS[skin] || SKINS[1], hair: hairStyle(m), hairColor: hairColor(), mods };
+}
 
 /* ---------- Daten ---------- */
 let adj = get("track.body3d.adjust", {}) || {};
@@ -647,6 +668,7 @@ function render() {
     $("b3Empty").hidden = false; $("b3Time").hidden = true; $("b3Stats").innerHTML = ""; $("b3Tags").innerHTML = "";
     $("b3Msg").textContent = "Trag dein Gewicht ein (hier oder unter „Mein Bedarf“), dann erscheint deine Figur.";
     if (root) root.children.slice().forEach(c => root.remove(c));
+    if (USE2D) { $("b3Svg").innerHTML = ""; $("b3Load").hidden = true; }
     return;
   }
   $("b3Empty").hidden = demo || raw.length >= 2;
@@ -678,6 +700,11 @@ function render() {
     : cell("Gewicht", "kg", "kg", true) + cell("Körperfett", "bf", "%", true) + cell("Bauch", "waist", "cm", true);
   $("b3Tags").innerHTML = figs.map(([p, l]) => `<span><b>${esc(l)}</b><br>${p.date && p.date !== "Ziel" ? esc(deDate(p.date)) + " · " : ""}${fmt(p.kg)} kg</span>`).join("");
 
+  if (USE2D) {
+    $("b3Load").hidden = !!window.TrackFigure; $("b3Hint").hidden = true;
+    $("b3Svg").innerHTML = window.TrackFigure ? figs.map(([p, l]) => window.TrackFigure.svg(Object.assign(fig2dParams(p), { label: l }))).join("") : "";
+    return;
+  }
   if (!THREE) return;
   root.children.slice().forEach(c => root.remove(c));
   figCount = figs.length;
@@ -693,6 +720,7 @@ function render() {
 }
 
 async function show() {
+  if (USE2D) { sec.hidden = false; $("b3Pose").hidden = true; render(); renderPhotos(); if (await loadFig2d()) render(); else $("b3Load").textContent = "Figur konnte nicht geladen werden."; return; }
   if (running) { render(); return; }
   sec.hidden = false;
   render(); renderPhotos();
