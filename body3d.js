@@ -504,7 +504,7 @@ function figure(i) {
 function paint(F, p) {
   const M = MODEL, col = F.g.attributes.color.array, P = F.g.attributes.position.array;
   F.skinM.color.set(SKINS[skin] || SKINS[1]);
-  F.U.uCloth.value.set(p.m ? 0x2f8f5f : 0xd2496e);
+  F.U.uCloth.value.set(p.m ? 0x16306b : 0x6b1530);
   F.U.uTop.value = p.m ? 0 : 1;
   F.U.uHairOn.value = hairStyle(p.m) === "none" ? 0 : 1;
   F.U.uHair.value.set(hairColor());
