@@ -1,6 +1,6 @@
 /* Level-Spiel: Deine Ziele als Jump-'n'-Run-Level. Ziel erreicht = Level geschafft, danach neues Ziel ab diesem Tag.
    Die Spielfigur läuft nach deiner Kalorien-Bilanz: Abnehmen = Defizit sammeln, Zunehmen = Überschuss sammeln
-   (1 kg = 7.000 kcal = 1 Level). Jeder fertige Tag mit Tagebuch-Einträgen zählt: Verbrauch (Bedarf) minus Gegessenes.
+   (1 kg Körperfett ≈ 7.700 kcal = 1 Level). Jeder fertige Tag mit Tagebuch-Einträgen zählt: Verbrauch (Bedarf) minus Gegessenes.
    Fortschrittsfotos sind ein eigener Bereich und bleiben auf dem Gerät (IndexedDB "track-photos").
    Daten: localStorage "track.goals" = [{id, start, startKg, target, reached, endKg, kcal}] */
 (() => {
@@ -16,7 +16,7 @@ const de = s => { const [y, m, d] = String(s).split("-"); return d + "." + m + "
 const num = v => { const n = parseFloat(String(v ?? "").replace(",", ".")); return isFinite(n) && n > 0 ? n : null; };
 const days = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
 const int = n => Math.round(n).toLocaleString("de-DE");
-const KG = 7000, LV = 7000; // 7.000 kcal = 1 kg = 1 Level
+const KG = 7700, LV = 7700; // 7.700 kcal ≈ 1 kg Körperfett = 1 Level
 
 /* ---------- Oberfläche ---------- */
 const css = `
@@ -85,7 +85,7 @@ sec.innerHTML = `
   <div class="btns"><button id="lvEdit">Ziel ändern</button></div>
   <details class="lv-av" id="lvAv"><summary>Deine Spielfigur anpassen</summary><div class="lv-avbox"><svg id="lvAvPrev" viewBox="-34 -36 68 66" aria-hidden="true"></svg><div id="lvAvOpts"></div></div></details>
   <details style="margin-top:10px"><summary>So funktioniert das Spiel</summary>
-    <p>Jedes Level sind 7.000 kcal, das ist ungefähr 1 kg. Du gibst ein Zielgewicht ein, und die App rechnet aus, wie viele Level das sind (5 kg = 5 Level = 35.000 kcal). Willst du abnehmen, sammelst du Defizit: jeder Tag, an dem du weniger isst als du verbrauchst, bringt deine Figur nach vorne. Willst du zunehmen, sammelst du Überschuss: jeder Tag, an dem du mehr isst als du verbrauchst, bringt sie nach vorne. Isst du in die falsche Richtung, läuft sie zurück.</p>
+    <p>Jedes Level sind 7.700 kcal, das entspricht ungefähr 1 kg Körperfett. Du gibst ein Zielgewicht ein, und die App rechnet aus, wie viele Level das sind (5 kg = 5 Level = 38.500 kcal). Willst du abnehmen, sammelst du Defizit: jeder Tag, an dem du weniger isst als du verbrauchst, bringt deine Figur nach vorne. Willst du zunehmen, sammelst du Überschuss: jeder Tag, an dem du mehr isst als du verbrauchst, bringt sie nach vorne. Isst du in die falsche Richtung, läuft sie zurück.</p>
     <p>Gezählt werden fertige Tage mit Einträgen im Tagebuch, der heutige Tag also erst ab morgen. Tage ohne Einträge zählen nicht. Deinen Verbrauch nimmt die App aus „Mein Bedarf“. Unterwegs liegen Münzen bei 25, 50 und 75 %. An jeder Fahne ist ein Level geschafft. Hast du alle Level bis zu deinem Ziel geschafft, setzt du ab diesem Tag ein neues Ziel.</p>
   </details>
 </div>
@@ -239,7 +239,7 @@ function scene(level, g, p, face, coinsGot) {
   const yf = groundY(T, X1 + 10);
   s += `<g transform="translate(${X1 + 10} ${yf})"><rect x="-6" y="-10" width="16" height="10" fill="#555"/><rect x="0" y="-150" width="4" height="142" fill="#ddd" stroke="#888"/><circle cx="2" cy="-153" r="6" fill="#ffd23f" stroke="#b07a00" stroke-width="2"/>
     <path d="M4 -146 L52 -132 L4 -118Z" fill="#e8304a" stroke="#8a1020" stroke-width="2"/><text x="20" y="-128" font-family="system-ui,sans-serif" font-weight="800" font-size="9" fill="#fff">ZIEL</text>
-    <rect x="-44" y="-206" width="92" height="38" rx="7" fill="#fff" stroke="#1b1b2b" stroke-width="2.4"/><text x="2" y="-189" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="800" font-size="13" fill="#1b1b2b">${esc(g.top)}</text><text x="2" y="-175" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="700" font-size="10" fill="#555">${esc(g.sub)}</text></g>`;
+    ${g.top||g.sub?`<rect x="-44" y="-206" width="92" height="38" rx="7" fill="#fff" stroke="#1b1b2b" stroke-width="2.4"/>`:""}<text x="2" y="-189" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="800" font-size="13" fill="#1b1b2b">${esc(g.top)}</text><text x="2" y="-175" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="700" font-size="10" fill="#555">${esc(g.sub)}</text></g>`;
   // Figur
   s += `<g id="lvHero"><g id="lvHeroIn" data-face="${face || ""}" style="transform-box:fill-box;transform-origin:center bottom">${hero(face)}</g></g></svg>`;
   return { svg: s, T };

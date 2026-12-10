@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>DayTrag</title>
+<title>Nuvio</title>
 <meta name="theme-color" content="#6b1530">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="DayTrag">
+<meta name="apple-mobile-web-app-title" content="Nuvio">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.json">
@@ -147,7 +147,7 @@ details{margin-top:12px;font-size:14px;color:var(--mute)}
 </style>
 </head>
 <body>
-<header class="top"><h1>DayTrag</h1><p id="sub">Scannen, wiegen, Kalorien sehen.</p></header>
+<header class="top"><h1>Nuvio</h1><p id="sub">Scannen, wiegen, Kalorien sehen.</p></header>
 
 <main class="wrap">
 <!-- SCAN -->
@@ -317,7 +317,7 @@ details{margin-top:12px;font-size:14px;color:var(--mute)}
     <h2 style="margin-top:20px">Dein Ziel</h2>
     <div class="goals" id="goals"></div>
     <details><summary>Wie wird gerechnet?</summary>
-      <p>Grundumsatz nach der Mifflin-St-Jeor-Formel (Studie von 1990, gilt als genaueste Standardformel). Mit Körperfett-Angabe nach Katch-McArdle, die die Muskelmasse berücksichtigt. Gesamtverbrauch = Grundumsatz × Aktivitätsfaktor. Eiweiß-Empfehlungen nach der International Society of Sports Nutrition (1,4–2,2 g pro kg). Fett ca. 25–30 % der Kalorien, der Rest Kohlenhydrate. 1 kg Körperfett ≈ 7.700 kcal. Das ist eine Schätzung; dein echter Verbrauch kann um ±10 % abweichen. Wiege dich regelmäßig und passe an.</p>
+      <p>Grundumsatz nach der Mifflin-St-Jeor-Formel (Studie von 1990, gilt in Vergleichsstudien als eine der genauesten Formeln). Mit Körperfett-Angabe nach Katch-McArdle, die die Muskelmasse berücksichtigt. Gesamtverbrauch = Grundumsatz × Aktivitätsfaktor. Eiweiß-Empfehlungen nach der International Society of Sports Nutrition (1,4–2,2 g pro kg). Fett ca. 25–30 % der Kalorien, der Rest Kohlenhydrate. 1 kg Körperfett ≈ 7.700 kcal. Das ist eine Schätzung; dein echter Verbrauch kann um ±10 % abweichen. Wiege dich regelmäßig und passe an.</p>
     </details>
   </div>
   <details class="card">
@@ -360,9 +360,9 @@ details{margin-top:12px;font-size:14px;color:var(--mute)}
   <button data-v="need">Mein Bedarf</button>
 </nav>
 
-<script src="vendor/zxing-library.min.js?v=1210y"></script>
-<script src="fastfood.js?v=1210y"></script>
-<script src="meals.js?v=1210y"></script>
+<script src="vendor/zxing-library.min.js?v=1210z"></script>
+<script src="fastfood.js?v=1210z"></script>
+<script src="meals.js?v=1210z"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -704,7 +704,7 @@ function sportBonus(d){
 function judge(c){
   const {bmr,tdee,w,sex,goal}=ctx,min=sex==="w"?1200:1500,diff=c-tdee,pct=diff/tdee,wk=diff*7/7700,wkTxt=fmt(Math.abs(wk))+" kg pro Woche";
   let L,t,why=[];
-  if(c<min||c<bmr*.8){L="bad";t="Zu wenig";why=["Das liegt deutlich unter deinem Grundumsatz ("+int(bmr)+" kcal), den dein Körper schon in Ruhe braucht.","Dein Körper baut dann Muskeln ab und fährt den Stoffwechsel herunter.","Es fehlen leicht Vitamine und Mineralstoffe; Müdigkeit und Heißhunger sind häufig.","Unter "+min+" kcal am Tag nur mit ärztlicher Begleitung."]}
+  if(c<min||c<bmr*.8){L="bad";t="Zu wenig";why=[c<bmr*.8?"Das liegt deutlich unter deinem Grundumsatz ("+int(bmr)+" kcal), den dein Körper schon in Ruhe braucht.":"Das ist weniger als "+min+" kcal, die als Untergrenze ohne ärztliche Begleitung gelten.","Dein Körper baut dann leichter Muskeln ab und spart Energie ein, das Abnehmen wird zäher.","Es fehlen leicht Vitamine und Mineralstoffe; Müdigkeit und Heißhunger sind häufig.","Unter "+min+" kcal am Tag nur mit ärztlicher Begleitung."]}
   else if(pct<-.25||wk<-w*.01){L="warn";t="Sehr streng";why=["Du würdest etwa "+wkTxt+" verlieren.","Mehr als 1 % des Körpergewichts pro Woche kostet oft Muskeln und macht sehr hungrig.","Das Risiko für den Jojo-Effekt steigt. Besser etwas langsamer abnehmen."]}
   else if(pct<=-.08){L="good";t="Gut zum Abnehmen";why=["Etwa "+wkTxt+" weniger, ein gesundes Tempo.","Iss dabei genug Eiweiß und mach Krafttraining, damit die Muskeln bleiben."]}
   else if(pct<.05){L="good";t="Gut zum Halten";why=["Das entspricht ungefähr deinem Verbrauch von "+int(tdee)+" kcal. Dein Gewicht bleibt etwa gleich."]}
@@ -857,19 +857,19 @@ $("strip").onclick=e=>{
 $("undoBtn").onclick=()=>{if(!lastAdd)return;entries=entries.filter(x=>x.id!==lastAdd);save();render();renderQuick();renderStrip();lastAdd=null;$("undo").hidden=true};
 window.addEventListener("track:view",e=>{if(e.detail==="diary")renderStrip()});
 
-$("day").value=today();resetForm();need();healthHash();renderQuick();setDish(dish,true);renderStrip();$("ver").textContent="Version 10.12.2026 y";
+$("day").value=today();resetForm();need();healthHash();renderQuick();setDish(dish,true);renderStrip();$("ver").textContent="Version 10.12.2026 z";
 }
 </script>
-<script src="body.js?v=1210y"></script>
-<script src="habits.js?v=1210y"></script>
-<script src="coach.js?v=1210y"></script>
-<script src="mood.js?v=1210y"></script>
-<script src="health.js?v=1210y"></script>
-<script src="askclaude.js?v=1210y"></script>
-<script src="extras.js?v=1210y"></script>
-<script src="game.js?v=1210y"></script>
-<script src="health-native.js?v=1210y"></script>
-<script src="home.js?v=1210y"></script>
-<script src="nav.js?v=1210y"></script>
+<script src="body.js?v=1210z"></script>
+<script src="habits.js?v=1210z"></script>
+<script src="coach.js?v=1210z"></script>
+<script src="mood.js?v=1210z"></script>
+<script src="health.js?v=1210z"></script>
+<script src="askclaude.js?v=1210z"></script>
+<script src="extras.js?v=1210z"></script>
+<script src="game.js?v=1210z"></script>
+<script src="health-native.js?v=1210z"></script>
+<script src="home.js?v=1210z"></script>
+<script src="nav.js?v=1210z"></script>
 </body>
 </html>

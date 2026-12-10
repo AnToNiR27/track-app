@@ -1,4 +1,4 @@
-// DayTrag – Gefühl, Heißhunger, Ort beim Essen und Zyklus
+// Nuvio – Gefühl, Heißhunger, Ort beim Essen und Zyklus
 // Daten bleiben auf dem Handy:
 //   track.mood  = [{id,date,time,feel:1–5,crave:0–3,want:[…],sit:[…],place,gave:true/false/null,note}]
 //   track.cycle = {periods:[{start,end}], days:{"YYYY-MM-DD":[Beschwerden]}, on:true/false}

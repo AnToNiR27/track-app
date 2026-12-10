@@ -1,4 +1,4 @@
-// DayTrag – Alkohol, Rauchen/Snus und Schlaf
+// Nuvio – Alkohol, Rauchen/Snus und Schlaf
 // Alkohol wird als normaler Tagebuch-Eintrag gespeichert (track.entries, source "Alkohol"), damit die kcal überall mitzählen.
 // Rauchen, Snus und Schlaf: localStorage "track.habits" = { "YYYY-MM-DD": {cig, snus, bed:"23:15", wake:"07:00", sleep:Stunden, q:1–5} }
 // Einstellungen (Preise): "track.habits.cfg". API: window.TrackHabits.summary(tage) für den Coach.
@@ -155,10 +155,10 @@ function render(){
     ${bars(last30.map(x=>A[x]?A[x].g:0),last30.map(shortD),{title:"Gramm Alkohol pro Tag, letzte 30 Tage",fmt:v=>fmt(v)+" g ("+fmt(v/STD)+" Standardgläser)"})}
     <details><summary>Was Alkohol mit deinem Körper macht</summary><ul class="hb-facts">
       <li>1 g Alkohol hat 7 kcal, fast so viel wie Fett. Ein halber Liter Bier hat rund 200 kcal.</li>
-      <li>Solange Alkohol abgebaut wird, verbrennt der Körper kaum Fett. Dazu kommt oft Heißhunger.</li>
+      <li>Solange Alkohol abgebaut wird, verbrennt der Körper deutlich weniger Fett. Dazu kommt oft Heißhunger.</li>
       <li>Alkohol stört den Tiefschlaf und bremst die Muskelreparatur nach dem Training.</li>
       <li>Laut Deutscher Gesellschaft für Ernährung (2024) gibt es keine gesundheitlich unbedenkliche Menge. Schon kleine Mengen erhöhen u. a. das Krebsrisiko. Weniger ist immer besser.</li>
-      <li>1 Standardglas ≈ 10 g reiner Alkohol (z. B. 0,25 l Bier, 0,1 l Wein, 2 cl Schnaps).</li></ul></details>`;
+      <li>1 Standardglas ≈ 10 g reiner Alkohol (z. B. 0,25 l Bier, 0,1 l Wein, 4 cl Schnaps).</li></ul></details>`;
   }else if(tab==="smoke"){
     const cig=num(h.cig),snus=num(h.snus);
     body=`<div class="row" style="margin-top:0"><div><label>Zigaretten</label><div class="hb-count"><button data-cnt="cig" data-d="-1" aria-label="Eine Zigarette weniger">−</button><b>${cig}</b><button data-cnt="cig" data-d="1" aria-label="Eine Zigarette mehr">+</button></div></div>

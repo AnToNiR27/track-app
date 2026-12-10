@@ -1,4 +1,4 @@
-// DayTrag – Startseite „Heute“: Ringe für Kalorien, Nährwerte, Wasser, Schritte, Gewicht. Dazu eine ruhigere Gesamtoptik.
+// Nuvio – Startseite „Heute“: Ringe für Kalorien, Nährwerte, Wasser, Schritte, Gewicht. Dazu eine ruhigere Gesamtoptik.
 (function(){
 "use strict";
 const $=id=>document.getElementById(id);

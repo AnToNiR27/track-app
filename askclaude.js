@@ -1,4 +1,4 @@
-// DayTrag – „Claude fragen“: fasst die eigenen Daten zusammen und öffnet Claude mit der Frage (gratis über das eigene Claude-Konto).
+// Nuvio – „Claude fragen“: fasst die eigenen Daten zusammen und öffnet Claude mit der Frage (gratis über das eigene Claude-Konto).
 (function(){
 "use strict";
 const get=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}};
@@ -33,7 +33,7 @@ function mount(){
   sec.insertBefore(c,sec.children[1]||null);
   const chips=["Bewerte meine letzte Woche","Was soll ich heute noch essen?","Mach mir einen Trainingsplan","Warum nehme ich nicht ab?"];
   const ch=c.querySelector("#askChips");chips.forEach(t=>{const b=document.createElement("button");b.textContent=t;b.style.cssText="min-height:36px;font-size:14px;border-radius:999px";b.onclick=()=>{c.querySelector("#askq").value=t};ch.appendChild(b)});
-  const prompt=()=>"Du bist mein persönlicher Fitness- und Ernährungscoach. Antworte auf Deutsch, einfach und konkret.\n\nMeine Frage: "+(c.querySelector("#askq").value.trim()||"Bewerte meine letzte Woche und gib mir 3 konkrete Tipps.")+"\n\nMeine Daten aus DayTrag:\n"+summary();
+  const prompt=()=>"Du bist mein persönlicher Fitness- und Ernährungscoach. Antworte auf Deutsch, einfach und konkret.\n\nMeine Frage: "+(c.querySelector("#askq").value.trim()||"Bewerte meine letzte Woche und gib mir 3 konkrete Tipps.")+"\n\nMeine Daten aus Nuvio:\n"+summary();
   c.querySelector("#askShow").onclick=()=>{const p=c.querySelector("#askPrev");p.hidden=!p.hidden;p.textContent=prompt()};
   c.querySelector("#askGo").onclick=async()=>{
     const t=prompt();try{await navigator.clipboard.writeText(t)}catch(e){}

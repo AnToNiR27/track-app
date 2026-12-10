@@ -1,4 +1,4 @@
-// DayTrag – Personal Coach
+// Nuvio – Personal Coach
 // Läuft komplett auf dem Handy, ohne Server und ohne bezahlte Dienste.
 // Liest: track.entries (Tagebuch), track.goal (kcal-Ziel), track.profile (Mein Bedarf), track.body (Körperdaten).
 // Schreibt: track.coach (Trainingsplan + erledigte Trainings).
