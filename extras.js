@@ -220,4 +220,5 @@ if(!get("track.onboarded",0)){
   if((get("track.entries",[])||[]).length)put("track.onboarded",1);
   else obShow();
 }
+if("serviceWorker" in navigator&&location.protocol==="https:")window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 })();

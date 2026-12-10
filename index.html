@@ -300,9 +300,9 @@ details{margin-top:12px;font-size:14px;color:var(--mute)}
     <h2>Über dich</h2>
     <div class="row">
       <div><label for="sex">Geschlecht</label><select id="sex"><option value="m">männlich</option><option value="w">weiblich</option></select></div>
-      <div><label for="age">Alter</label><input id="age" type="number" inputmode="numeric" value="30"></div>
-      <div><label for="hgt">Größe (cm)</label><input id="hgt" type="number" inputmode="numeric" value="180"></div>
-      <div><label for="wgt">Gewicht (kg)</label><input id="wgt" type="number" inputmode="decimal" value="80"></div>
+      <div><label for="age">Alter</label><input id="age" type="number" inputmode="numeric" placeholder="z. B. 30"></div>
+      <div><label for="hgt">Größe (cm)</label><input id="hgt" type="number" inputmode="numeric" placeholder="z. B. 175"></div>
+      <div><label for="wgt">Gewicht (kg)</label><input id="wgt" type="number" inputmode="decimal" placeholder="z. B. 75"></div>
       <div><label for="bf">Körperfett % (optional)</label><input id="bf" type="number" inputmode="decimal" placeholder="z. B. 20"></div>
       <div><label for="tw">Zielgewicht kg (optional)</label><input id="tw" type="number" inputmode="decimal"></div>
       <div><label for="wk">In wie vielen Wochen? (optional)</label><input id="wk" type="number" inputmode="numeric" min="1" placeholder="z. B. 16"><small class="hint" id="wkDate" style="display:block;margin-top:4px"></small></div>
@@ -360,9 +360,9 @@ details{margin-top:12px;font-size:14px;color:var(--mute)}
   <button data-v="need">Mein Bedarf</button>
 </nav>
 
-<script src="vendor/zxing-library.min.js?v=1210z"></script>
-<script src="fastfood.js?v=1210z"></script>
-<script src="meals.js?v=1210z"></script>
+<script src="vendor/zxing-library.min.js?v=1211a"></script>
+<script src="fastfood.js?v=1211a"></script>
+<script src="meals.js?v=1211a"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -857,19 +857,19 @@ $("strip").onclick=e=>{
 $("undoBtn").onclick=()=>{if(!lastAdd)return;entries=entries.filter(x=>x.id!==lastAdd);save();render();renderQuick();renderStrip();lastAdd=null;$("undo").hidden=true};
 window.addEventListener("track:view",e=>{if(e.detail==="diary")renderStrip()});
 
-$("day").value=today();resetForm();need();healthHash();renderQuick();setDish(dish,true);renderStrip();$("ver").textContent="Version 10.12.2026 z";
+$("day").value=today();resetForm();need();healthHash();renderQuick();setDish(dish,true);renderStrip();$("ver").textContent="Version 10.12.2026 za";
 }
 </script>
-<script src="body.js?v=1210z"></script>
-<script src="habits.js?v=1210z"></script>
-<script src="coach.js?v=1210z"></script>
-<script src="mood.js?v=1210z"></script>
-<script src="health.js?v=1210z"></script>
-<script src="askclaude.js?v=1210z"></script>
-<script src="extras.js?v=1210z"></script>
-<script src="game.js?v=1210z"></script>
-<script src="health-native.js?v=1210z"></script>
-<script src="home.js?v=1210z"></script>
-<script src="nav.js?v=1210z"></script>
+<script src="body.js?v=1211a"></script>
+<script src="habits.js?v=1211a"></script>
+<script src="coach.js?v=1211a"></script>
+<script src="mood.js?v=1211a"></script>
+<script src="health.js?v=1211a"></script>
+<script src="askclaude.js?v=1211a"></script>
+<script src="extras.js?v=1211a"></script>
+<script src="game.js?v=1211a"></script>
+<script src="health-native.js?v=1211a"></script>
+<script src="home.js?v=1211a"></script>
+<script src="nav.js?v=1211a"></script>
 </body>
 </html>

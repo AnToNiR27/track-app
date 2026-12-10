@@ -125,13 +125,14 @@ function render(){
  const eat=E.reduce((s,e)=>s+num(e.kcal),0),b=bonus(d),goal=num(get("track.goal",2200))+b,left=goal-eat;
  const a=get("track.activity",{})[d]||{};
  $("hLeft").textContent=int(Math.abs(left));$("hLeftL").textContent=left>=0?"kcal übrig":"kcal drüber";
+ if(get("track.goal",null)==null){$("hLeft").textContent="–";$("hLeftL").innerHTML='<a href="#" data-go="need" style="color:var(--blue)">Ziel festlegen</a>';$("hGoal").textContent="–"}
  const pr=goal?Math.min(1,eat/goal):0;$("hRing").style.strokeDashoffset=C*(1-pr);$("hRing").setAttribute("stroke",left<0?"var(--tom)":"var(--wine)");
  $("hEat").textContent=int(eat);$("hSport").textContent=int(num(a.active));$("hGoal").textContent=int(goal);
  const pr0=get("track.profile",{})||{},lat=window.TrackBody&&TrackBody.latest&&TrackBody.latest(),w=num(lat&&lat.kg)||num(pr0.wgt)||75;
  const tP=Math.min(Math.round(w*1.8),Math.round(goal*.35/4)),tF=Math.round(goal*.28/9),tC=Math.max(0,Math.round((goal-tP*4-tF*9)/4));
  const g=k=>E.reduce((s,e)=>s+num(e[k])*num(e.grams)/100,0);
  $("hMac").innerHTML=[["Eiweiß",g("p100"),tP,"var(--wine)"],["Kohlenh.",g("c100"),tC,"var(--blue)"],["Fett",g("f100"),tF,"#b08a3e"]].map(([n,v,t,c])=>
-  `<div><small>${n}<b>${int(v)}<span style="color:var(--mute);font-weight:400"> / ${int(t)} g</span></b></small><span class="hb"><i style="width:${t?Math.min(100,v/t*100):0}%;background:${c}"></i></span></div>`).join("");
+  `<div><small>${n}<b>${int(v)}<span style="color:var(--mute);font-weight:400"> ${get("track.goal",null)==null?"g":"/ "+int(t)+" g"}</span></b></small><span class="hb"><i style="width:${t?Math.min(100,v/t*100):0}%;background:${c}"></i></span></div>`).join("");
  const ml=num((get("track.water",{})||{})[d]),wg=waterGoal(d);
  $("hW").innerHTML=fmt1(ml/1000)+`<small>/ ${fmt1(wg/1000)} l</small>`;$("hWb").style.width=Math.min(100,ml/wg*100)+"%";
  const st=num(a.steps);$("hS").innerHTML=int(st)+`<small>/ 10.000</small>`;$("hSb").style.width=Math.min(100,st/100)+"%";
@@ -153,7 +154,7 @@ sec.addEventListener("click",e=>{
  const m=e.target.closest("[data-meal]");if(m){go("diary");return}
  if(e.target.closest("#hHn")){e.preventDefault();go("more");setTimeout(()=>{const d=$("healthNote");if(d){d.open=true;d.scrollIntoView({behavior:"smooth"})}},120);return}
  if(e.target.closest("#hAll")){e.preventDefault();go("diary");return}
- const t=e.target.closest("[data-go]");if(t){go(t.dataset.go);if(t.dataset.scroll)setTimeout(()=>{const el=$(t.dataset.scroll);el&&el.scrollIntoView({behavior:"smooth",block:"center"})},120)}
+ const t=e.target.closest("[data-go]");if(t){e.preventDefault();go(t.dataset.go);if(t.dataset.scroll)setTimeout(()=>{const el=$(t.dataset.scroll);el&&el.scrollIntoView({behavior:"smooth",block:"center"})},120)}
 });
 window.addEventListener("track:view",e=>{if(e.detail==="home")render()});
 ["track:water","track:body","storage"].forEach(n=>window.addEventListener(n,()=>{if(!sec.hidden)render()}));
