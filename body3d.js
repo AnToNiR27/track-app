@@ -471,10 +471,17 @@ function figure(i) {
       float v1 = abs(across - .25 + .18 * sin(along * 3.1) + .06 * sin(along * 9.));
       float v2 = abs(across + .2 + .15 * sin(along * 2.3 + 1.7));
       float v3 = abs(across + .05 + .5 * (along - 3.) * .3 + .1 * sin(along * 5.));
-      float vein = (1. - smoothstep(.03, .055, min(min(v1, v2), v3))) * fa;
+      float vein = (1. - smoothstep(.04, .07, min(min(v1, v2), v3))) * fa;
       float ualong = dot(rp, normalize(vec3(.64, -.77, 0.))), uacross = z - .35 + .12 * sin(ualong * 4.);
-      vein = max(vein, (1. - smoothstep(.02, .038, abs(uacross))) * ua * step(.1, z));
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.27, .38, .5), .85 * vein * uVein);`);
+      vein = max(vein, (1. - smoothstep(.028, .05, abs(uacross))) * ua * step(.1, z));
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.2, .3, .42), .92 * vein * uVein);
+      // Oberschenkel-Definition (Comic): Trennlinie außen und „Tropfen“ über dem Knie innen
+      float legOnly = 1. - step(.05, vArm.x + vArm.y);
+      float lf = smoothstep(.45, .7, z) * legOnly * step(.285, y) * step(y, .392);
+      float q1 = 1. - step(.026, abs(ax - (1.64 - (y - .29) * 4.2)));
+      vec2 te = vec2((ax - 1.08) / .2, (y - .307) / .028);
+      float q2 = (1. - step(.12, abs(length(te) - 1.))) * step(0., -te.x + .3);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.36, .2, .13), .7 * clamp(max(q1, q2) * lf * uAbs * 1.2 - .2, 0., 1.) * (1. - shorts));`);
   };
   const eyeM = new T.MeshToonMaterial({ vertexColors: true, gradientMap: toonRamp() });
   const mesh = new T.Mesh(g, [skinM, eyeM]);
@@ -509,7 +516,7 @@ function paint(F, p) {
   F.U.uHairOn.value = hairStyle(p.m) === "none" ? 0 : 1;
   F.U.uHair.value.set(hairColor());
   const lean = clamp(((p.m ? 17 : 24) - p.bf) / 8, 0, 1), fx = p.fx || {};
-  F.U.uVein.value = clamp(((p.m ? 14 : 20) - p.bf) / 6, 0, 1) * clamp(.4 + (p.ffmi - (p.m ? 18 : 15)) / 6 + (fx.armmus || 0) * .4, 0, 1);
+  F.U.uVein.value = clamp(((p.m ? 16 : 22) - p.bf) / 5, 0, 1) * clamp(.4 + (p.ffmi - (p.m ? 18 : 15)) / 6 + (fx.armmus || 0) * .4, 0, 1);
   F.U.uAbs.value = clamp(lean * (.7 + .5 * clamp((p.ffmi - (p.m ? 18 : 15)) / 5, 0, 1)) + (fx.belly ? -fx.belly * .8 : 0) * lean, 0, 1);
   F.U.uPec.value = p.m ? clamp((p.ffmi - 19) / 4 + (fx.pecs || 0) * .5 + (+adj.pecs || 0) * .4, 0, 1) * clamp((28 - p.bf) / 10, 0, 1) : 0;
   // Augen: vorderste Punkte dunkel (Iris), Rest weiß
