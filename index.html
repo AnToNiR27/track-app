@@ -286,6 +286,7 @@ details{margin-top:12px;font-size:14px;color:var(--mute)}
       <div><label for="wgt">Gewicht (kg)</label><input id="wgt" type="number" inputmode="decimal" value="80"></div>
       <div><label for="bf">Körperfett % (optional)</label><input id="bf" type="number" inputmode="decimal" placeholder="z. B. 20"></div>
       <div><label for="tw">Zielgewicht kg (optional)</label><input id="tw" type="number" inputmode="decimal"></div>
+      <div><label for="wk">In wie vielen Wochen? (optional)</label><input id="wk" type="number" inputmode="numeric" min="1" placeholder="z. B. 16"><small class="hint" id="wkDate" style="display:block;margin-top:4px"></small></div>
     </div>
     <div class="row"><div><label for="pal">Wie aktiv bist du?</label><select id="pal">
       <option value="1.2">Kaum Bewegung (Büro, kein Sport)</option>
@@ -340,8 +341,8 @@ details{margin-top:12px;font-size:14px;color:var(--mute)}
   <button data-v="need">Mein Bedarf</button>
 </nav>
 
-<script src="vendor/zxing-library.min.js?v=1210c"></script>
-<script src="fastfood.js?v=1210c"></script>
+<script src="vendor/zxing-library.min.js?v=1210d"></script>
+<script src="fastfood.js?v=1210d"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -621,7 +622,7 @@ const GOALS=[
   {id:"lean",t:"Muskelaufbau",d:"Plus 10 %, viel Eiweiß, wenig Fettzunahme.",adj:k=>k*1.1,prot:1.8},
   {id:"gain",t:"Zunehmen",d:"Plus 500 kcal am Tag, etwa 0,5 kg pro Woche.",adj:k=>k+500,prot:1.6}];
 $("goals").innerHTML=GOALS.map(g=>`<label><input type="radio" name="goal" value="${g.id}"><span><b>${g.t}</b><small>${g.d}</small></span><em data-gk="${g.id}"></em></label>`).join("");
-const PF=["sex","age","hgt","wgt","bf","tw","pal"];
+const PF=["sex","age","hgt","wgt","bf","tw","wk","pal"];
 const prof=store.get("track.profile",null);
 if(prof){PF.forEach(k=>{if(prof[k]!=null)$(k).value=prof[k]})}
 (document.querySelector(`input[name=goal][value="${prof&&prof.goal||"hold"}"]`)||document.querySelector("input[name=goal]")).checked=true;
@@ -633,23 +634,31 @@ function need(){
   if(!w||!h||!a){$("oK").textContent="–";ctx=null;return}
   const bmr=bf>0&&bf<60?370+21.6*w*(1-bf/100):10*w+6.25*h-5*a+(p.sex==="w"?-161:5);
   const tdee=bmr*pal,G=GOALS.find(g=>g.id===p.goal);
-  const prevT=target;target=Math.round(G.adj(tdee)/10)*10;
+  const tw=num(p.tw),wk=num(p.wk),plan=tw&&wk>0&&Math.abs(tw-w)>=.5;ctx={bmr,tdee,w,sex:p.sex,goal:plan?(tw<w?"lose":"gain"):p.goal};
+  const end=new Date();end.setDate(end.getDate()+Math.round(wk*7));$("wkDate").textContent=wk>0?"Also bis "+end.toLocaleDateString("de-DE",{day:"numeric",month:"long",year:"numeric"}):"";
+  document.getElementById("goals").style.opacity=plan?.5:1;
+  const prevT=target;target=plan?Math.round((tdee+(tw-w)*7700/(wk*7))/10)*10:Math.round(G.adj(tdee)/10)*10;
   document.querySelectorAll("[data-gk]").forEach(e=>{const g2=GOALS.find(x=>x.id===e.dataset.gk);e.textContent=int(Math.round(g2.adj(tdee)/10)*10)+" kcal"});
   if(store.get("track.goalMode","auto")!=="own")store.set("track.goal",target);
   if(prevT&&prevT!==target){$("oK").classList.remove("pop");void $("oK").offsetWidth;$("oK").classList.add("pop")}
-  const prot=Math.round(w*G.prot),fat=Math.round(target*(p.goal==="cut"?.25:.28)/9),carb=Math.max(0,Math.round((target-prot*4-fat*9)/4));
+  const prot=Math.round(w*(plan?(tw<w?2:1.8):G.prot)),fat=Math.round(target*(p.goal==="cut"?.25:.28)/9),carb=Math.max(0,Math.round((target-prot*4-fat*9)/4));
   $("oK").textContent=int(target)+" kcal";$("oBmr").textContent=int(bmr)+" kcal";$("oTdee").textContent=int(tdee)+" kcal";
   $("oP").textContent=prot+" g";$("oF").textContent=fat+" g";$("oC").textContent=carb+" g";
   const notes=[];const min=p.sex==="w"?1200:1500;
   if(target<min)notes.push("Achtung: Unter "+min+" kcal am Tag ist auf Dauer nicht empfehlenswert. Sprich das besser mit einem Arzt ab.");
-  const tw=num(p.tw),diff=target-tdee;
-  if(tw&&Math.abs(tw-w)>=.5){
+  const diff=target-tdee;let planBox="";
+  if(plan){
+    const perWk=(tw-w)/wk,j=judge(target),lose=tw<w;
+    notes.unshift("Dein Zeitplan: "+fmt(Math.abs(tw-w))+" kg "+(lose?"abnehmen":"zunehmen")+" in "+int(wk)+" Wochen, also etwa "+fmt(Math.abs(diff)*7/7700)+" kg pro Woche. Dafür brauchst du "+int(target)+" kcal am Tag ("+(diff<0?"−":"+")+int(Math.abs(diff))+" kcal gegenüber deinem Verbrauch).");
+    const okWk=Math.ceil(Math.abs(tw-w)/(w*(lose?.0075:.0035)));
+    planBox=`<div class="lvl ${j.L}" style="color:var(--ink);background:var(--card)"><b>${esc(j.L==="good"?"Gesundes Tempo":j.t)}</b><ul>${j.why.filter(x=>!x.startsWith("Achtung: Damit")).map(x=>`<li>${esc(x)}</li>`).join("")}${j.L!=="good"?`<li>${esc("Gesünder wären etwa "+okWk+" Wochen. Trag das oben ein, dann passt die App alles an.")}</li>`:""}</ul></div>`;
+  }else if(tw&&Math.abs(tw-w)>=.5){
     if((tw<w&&diff<0)||(tw>w&&diff>0)){const days=Math.abs(tw-w)*7700/Math.abs(diff);const d=new Date();d.setDate(d.getDate()+Math.round(days));notes.push("Bis "+fmt(tw)+" kg: etwa "+Math.round(days/7)+" Wochen, also ungefähr bis "+d.toLocaleDateString("de-DE",{month:"long",year:"numeric"})+".")}
     else notes.push("Dein Zielgewicht passt nicht zum gewählten Ziel.");
   }
   if(sport)notes.push("Alltag ohne Sport gerechnet. Deine Sport-Kalorien kommen jeden Tag dazu.");
-  $("oNote").innerHTML=notes.map(n=>`<div class="warn">${esc(n)}</div>`).join("");
-  ctx={bmr,tdee,w,sex:p.sex,goal:p.goal};evalOwn();showCur();
+  $("oNote").innerHTML=notes.map(n=>`<div class="warn">${esc(n)}</div>`).join("")+planBox;
+  evalOwn();showCur();
 }
 let ctx=null;
 function moveRender(d,eaten){
@@ -793,13 +802,13 @@ $("strip").onclick=e=>{
 $("undoBtn").onclick=()=>{if(!lastAdd)return;entries=entries.filter(x=>x.id!==lastAdd);save();render();renderQuick();renderStrip();lastAdd=null;$("undo").hidden=true};
 window.addEventListener("track:view",e=>{if(e.detail==="diary")renderStrip()});
 
-$("day").value=today();resetForm();need();healthHash();renderQuick();setDish(dish,true);renderStrip();$("ver").textContent="Version 10.12.2026 c";
+$("day").value=today();resetForm();need();healthHash();renderQuick();setDish(dish,true);renderStrip();$("ver").textContent="Version 10.12.2026 d";
 }
 </script>
-<script src="body.js?v=1210c"></script>
-<script src="habits.js?v=1210c"></script>
-<script src="coach.js?v=1210c"></script>
-<script src="askclaude.js?v=1210c"></script>
-<script src="body3d.js?v=1210c"></script>
+<script src="body.js?v=1210d"></script>
+<script src="habits.js?v=1210d"></script>
+<script src="coach.js?v=1210d"></script>
+<script src="askclaude.js?v=1210d"></script>
+<script src="body3d.js?v=1210d"></script>
 </body>
 </html>
