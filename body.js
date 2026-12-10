@@ -18,7 +18,9 @@ const dShort=s=>parseDay(s).toLocaleDateString("de-DE",{day:"numeric",month:"sho
 
 const M=[
   {k:"kg",t:"Gewicht",u:"kg"},{k:"bf",t:"Körperfett",u:"%"},{k:"waist",t:"Bauch / Taille",u:"cm"},
-  {k:"chest",t:"Brust",u:"cm"},{k:"hip",t:"Hüfte",u:"cm"},{k:"arm",t:"Oberarm",u:"cm"},{k:"thigh",t:"Oberschenkel",u:"cm"},{k:"neck",t:"Hals",u:"cm"}];
+  {k:"chest",t:"Brust",u:"cm"},{k:"hip",t:"Hüfte",u:"cm"},{k:"arm",t:"Oberarm",u:"cm"},{k:"thigh",t:"Oberschenkel",u:"cm"},{k:"neck",t:"Hals",u:"cm"},
+  {k:"sf_chest",t:"Falte Brust",u:"mm"},{k:"sf_abd",t:"Falte Bauch",u:"mm"},{k:"sf_thigh",t:"Falte Bein",u:"mm"},{k:"sf_glute",t:"Falte Po",u:"mm"},
+  {k:"sf_back",t:"Falte unterer Rücken",u:"mm"},{k:"sf_tri",t:"Falte Trizeps",u:"mm"},{k:"sf_supra",t:"Falte Hüfte",u:"mm"}];
 const MK=Object.fromEntries(M.map(m=>[m.k,m]));
 
 let body=get("track.body",[]);
@@ -28,7 +30,7 @@ function add(o){
   const now=Date.now(),old=o.id&&body.find(x=>x.id===o.id);
   const e={id:o.id||("b"+now.toString(36)+Math.random().toString(36).slice(2,6)),date:o.date||today(),note:o.note||"",
     createdAt:old?old.createdAt:now,updatedAt:now};
-  M.forEach(m=>e[m.k]=numOrNull(o[m.k]));
+  M.forEach(m=>e[m.k]=o[m.k]!==undefined?numOrNull(o[m.k]):(old&&old[m.k]!=null?old[m.k]:null));
   body=body.filter(x=>x.id!==e.id).concat(e);persist();syncProfile();return e;
 }
 window.TrackBody={all:sorted,latest:()=>{const s=sorted();return s[s.length-1]||null},add,metrics:M};
@@ -63,6 +65,11 @@ const css=`
 .calcfig li{margin-bottom:8px}.calcfig li small{display:block;color:var(--mute)}
 .calcres{margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--bg);font-size:14px;color:var(--mute)}
 .calcres b{display:block;font:700 28px Sora,system-ui,sans-serif;color:var(--ink)}
+.fold{display:grid;grid-template-columns:auto minmax(0,1fr) 96px;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.fold .fnum{width:24px;height:24px;border-radius:50%;background:var(--tom);color:#fff;font:700 13px Figtree,sans-serif;display:grid;place-items:center}
+.fold label{color:var(--ink);font-size:15px}.fold label small,.ftx>small{color:var(--mute);font-size:13px;display:block}.fold label small{display:inline}
+.fold input{margin:0;text-align:center}
+.calcfig svg{width:100%;max-width:340px;height:auto;max-height:none}
 #bCalc summary,#bMore summary{cursor:pointer;color:var(--ink)}
 nav button{font-size:13px;padding:0 4px;line-height:1.2}
 .blist .ent{grid-template-columns:minmax(0,1fr) auto}
@@ -79,6 +86,36 @@ sec.innerHTML=`
   <div class="bstats" id="bStats"></div>
   <div id="bGoal"></div>
 </div>
+<div class="card" id="bCalc">
+  <h2>Körperfett messen</h2>
+  <p class="hint" style="margin-top:0">Miss deine Speckfalten oder deinen Umfang. Die App rechnet daraus dein Körperfett aus und zeigt dir jede Stelle im Verlauf.</p>
+  <div class="chips" id="cMeth" style="margin-top:10px"></div>
+  <div class="row">
+    <div><label for="c_date">Datum</label><input id="c_date" type="date"></div>
+    <div><label for="c_sex">Geschlecht</label><select id="c_sex"><option value="m">männlich</option><option value="w">weiblich</option></select></div>
+    <div class="c-fold"><label for="c_age">Alter</label><input id="c_age" type="number" inputmode="numeric"></div>
+    <div class="c-tape"><label for="c_hgt">Größe (cm)</label><input id="c_hgt" type="number" inputmode="decimal"></div>
+  </div>
+  <div class="c-fold">
+    <div class="calcfig"><svg id="cFig" viewBox="0 0 340 272" role="img" aria-label="Messstellen am Körper, vorne und hinten"></svg></div>
+    <div style="display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap"><span class="hint" style="margin:0">Einheit:</span><div class="chips" id="cUnit"></div></div>
+    <div id="cFolds"></div>
+    <details><summary>So misst du richtig</summary>
+      <p>Falte mit Daumen und Zeigefinger kräftig greifen und leicht vom Muskel abziehen. Am genauesten misst du mit einer <b>Fettzange (Caliper)</b>, die gibt es ab ca. 5 €. Ohne Zange miss den Abstand zwischen den Fingern mit einem Lineal. Das ist nur grob (± 3–5 %), zeigt dir aber trotzdem gut, ob es weniger wird. Miss immer auf der rechten Körperseite, jede Stelle 2–3 Mal, und nimm den Mittelwert. Am besten morgens, vor dem Sport.</p>
+    </details>
+  </div>
+  <div class="c-tape">
+    <div class="row">
+      <div><label for="c_neck">Hals (cm)</label><input id="c_neck" type="number" inputmode="decimal" step="0.5"></div>
+      <div><label for="c_waist">Bauch (cm)</label><input id="c_waist" type="number" inputmode="decimal" step="0.5"></div>
+      <div id="c_hipW"><label for="c_hip">Hüfte (cm)</label><input id="c_hip" type="number" inputmode="decimal" step="0.5"></div>
+    </div>
+    <p class="hint" id="cTapeHint"></p>
+  </div>
+  <div class="calcres" id="cRes" aria-live="polite"></div>
+  <div class="btns"><button class="pri" id="cUse" disabled>Messung speichern</button></div>
+  <div class="msg" id="cMsg"></div>
+</div>
 <div class="card">
   <h2>Verlauf</h2>
   <div class="chips" id="bMetric"></div>
@@ -93,29 +130,6 @@ sec.innerHTML=`
     <div><label for="b_kg">Gewicht (kg)</label><input id="b_kg" type="number" inputmode="decimal" step="0.1" min="0"></div>
     <div><label for="b_bf">Körperfett (%)</label><input id="b_bf" type="number" inputmode="decimal" step="0.1" min="0"></div>
   </div>
-  <details id="bCalc"><summary><b>Körperfett selbst berechnen</b></summary>
-    <div class="chips" id="cMeth" style="margin-top:10px"></div>
-    <div class="row">
-      <div><label for="c_sex">Geschlecht</label><select id="c_sex"><option value="m">männlich</option><option value="w">weiblich</option></select></div>
-      <div><label for="c_age">Alter</label><input id="c_age" type="number" inputmode="numeric"></div>
-      <div class="c-tape"><label for="c_hgt">Größe (cm)</label><input id="c_hgt" type="number" inputmode="decimal"></div>
-    </div>
-    <div class="c-fold">
-      <div class="calcfig"><svg id="cFig" viewBox="0 0 170 270" width="170" height="270" role="img" aria-label="Messstellen am Körper"></svg><ol id="cSteps"></ol></div>
-      <div class="row" id="cFolds"></div>
-      <p class="hint">Am genauesten mit einer <b>Fettzange (Caliper)</b>, gibt es ab ca. 5 € im Drogeriemarkt oder online. Ohne Zange: Falte mit Daumen und Zeigefinger kräftig greifen, etwas abziehen und den Abstand zwischen den Fingern mit einem Lineal in Millimetern messen. Das ist nur grob (± 3–5 %), zeigt dir aber trotzdem gut, ob es weniger wird. Immer rechte Körperseite, jede Stelle 2–3 Mal messen und den Mittelwert nehmen.</p>
-    </div>
-    <div class="c-tape">
-      <div class="row">
-        <div><label for="c_neck">Hals (cm)</label><input id="c_neck" type="number" inputmode="decimal" step="0.5"></div>
-        <div><label for="c_waist">Bauch (cm)</label><input id="c_waist" type="number" inputmode="decimal" step="0.5"></div>
-        <div id="c_hipW"><label for="c_hip">Hüfte (cm)</label><input id="c_hip" type="number" inputmode="decimal" step="0.5"></div>
-      </div>
-      <p class="hint" id="cTapeHint"></p>
-    </div>
-    <div class="calcres" id="cRes" aria-live="polite"></div>
-    <div class="btns"><button class="pri" id="cUse" disabled>Als Körperfett speichern</button></div>
-  </details>
   <details id="bMore"><summary>Körpermaße in cm (optional)</summary>
     <div class="row">
       ${["waist","chest","hip","arm","thigh","neck"].map(k=>`<div><label for="b_${k}">${MK[k].t}</label><input id="b_${k}" type="number" inputmode="decimal" step="0.5" min="0"></div>`).join("")}
@@ -183,85 +197,101 @@ $("bList").addEventListener("click",e=>{const r=e.target.closest(".ent");if(r)ed
 $("bList").addEventListener("keydown",e=>{const r=e.target.closest(".ent");if(r&&e.key==="Enter")edit(r.dataset.id)});
 
 /* ---------- Körperfett-Rechner ---------- */
-// Hautfalten: Jackson & Pollock 3 Stellen (1978/1980) + Siri-Formel. Maßband: U.S.-Navy-Methode (Hodgdon & Beckett 1984).
-let cMeth="fold";
-const SITES={
-  m:[["chest","Brust","Schräge Falte, genau zwischen Achsel und Brustwarze.",[64,82],-40],
-     ["abd","Bauch","Senkrechte Falte, 2 cm rechts neben dem Bauchnabel.",[76,124],90],
-     ["thigh","Oberschenkel","Senkrechte Falte vorne, in der Mitte zwischen Leiste und Kniescheibe.",[66,196],90]],
-  w:[["tri","Trizeps","Senkrechte Falte hinten am Oberarm, in der Mitte zwischen Schulter und Ellbogen. Arm locker hängen lassen.",[37,100],90],
-     ["supra","Hüfte","Schräge Falte direkt über dem Hüftknochen, seitlich am Körper.",[56,138],-45],
-     ["thigh","Oberschenkel","Senkrechte Falte vorne, in der Mitte zwischen Leiste und Kniescheibe.",[66,196],90]]};
+// Speckfalten: Körperfett nach Jackson & Pollock, 3 Stellen (1978/1980), + Siri-Formel.
+// Po und unterer Rücken gehen nicht in die Formel ein (dafür gibt es keine geprüfte Formel), werden aber gespeichert und im Verlauf gezeigt.
+// Maßband: U.S.-Navy-Methode (Hodgdon & Beckett 1984).
+let cMeth="fold",cUnit=get("track.sfunit","cm");
+// [key, Name, Anleitung, Ansicht (v=vorne,h=hinten), x, y, Winkel]
+const SITE={
+  sf_chest:["Brust","Schräge Falte, genau zwischen Achsel und Brustwarze.","v",64,82,-40],
+  sf_abd:["Bauch","Senkrechte Falte, 2 cm rechts neben dem Bauchnabel.","v",76,124,90],
+  sf_thigh:["Bein (Oberschenkel)","Senkrechte Falte vorne, in der Mitte zwischen Leiste und Knie.","v",66,196,90],
+  sf_supra:["Hüfte","Schräge Falte direkt über dem Hüftknochen, seitlich.","v",56,138,-45],
+  sf_glute:["Po","Senkrechte Falte mitten auf der rechten Pobacke.","h",103,162,90],
+  sf_back:["Unterer Rücken","Waagerechte Falte, 5 cm rechts neben der Wirbelsäule, auf Höhe des Bauchnabels.","h",102,126,0],
+  sf_tri:["Trizeps","Senkrechte Falte hinten am Oberarm, mittig zwischen Schulter und Ellbogen.","h",132,100,90]};
+const FORMULA={m:["sf_chest","sf_abd","sf_thigh"],w:["sf_tri","sf_supra","sf_thigh"]};
+const siteList=sex=>sex==="w"?["sf_tri","sf_supra","sf_thigh","sf_abd","sf_chest","sf_glute","sf_back"]:["sf_chest","sf_abd","sf_thigh","sf_glute","sf_back"];
 function figure(sex){
-  const sk="var(--line)",f=`fill="${sk}"`;
-  let g=`<circle cx="85" cy="26" r="17" ${f}/><rect x="78" y="40" width="14" height="12" rx="4" ${f}/>
+  const f='fill="var(--line)"';
+  const man=dx=>`<g transform="translate(${dx} 0)"><circle cx="85" cy="26" r="17" ${f}/><rect x="78" y="40" width="14" height="12" rx="4" ${f}/>
   <path d="M52 54 Q85 46 118 54 L122 112 Q120 140 116 150 L54 150 Q50 140 48 112 Z" ${f}/>
   <path d="M52 56 L34 66 L26 140 L36 142 L46 82 Z" ${f}/><path d="M118 56 L136 66 L144 140 L134 142 L124 82 Z" ${f}/>
-  <path d="M54 148 L84 150 L82 262 L64 262 L56 200 Z" ${f}/><path d="M116 148 L86 150 L88 262 L106 262 L114 200 Z" ${f}/>
-  <circle cx="85" cy="124" r="2.2" fill="var(--mute)"/>`;
-  SITES[sex].forEach((st,i)=>{const [x,y]=st[3];
-    g+=`<ellipse cx="${x}" cy="${y}" rx="9" ry="3.2" transform="rotate(${st[4]} ${x} ${y})" fill="none" stroke="var(--tom)" stroke-width="2"/>
-    <circle cx="${x+(x<85?-15:15)}" cy="${y-12}" r="8" fill="var(--tom)"/><text x="${x+(x<85?-15:15)}" y="${y-8}" text-anchor="middle" style="font:700 11px Figtree,sans-serif;fill:#fff">${i+1}</text>`});
-  if(sex==="w")g+=`<text x="12" y="98" style="font:11px Figtree,sans-serif;fill:var(--mute)">hinten</text>`;
+  <path d="M54 148 L84 150 L82 262 L64 262 L56 200 Z" ${f}/><path d="M116 148 L86 150 L88 262 L106 262 L114 200 Z" ${f}/></g>`;
+  let g=man(0)+man(170)+`<circle cx="85" cy="124" r="2.2" fill="var(--mute)"/><line x1="255" y1="58" x2="255" y2="146" stroke="var(--mute)" stroke-width="1" stroke-dasharray="3 3"/>
+  <text x="85" y="271" text-anchor="middle" style="font:600 12px Figtree,sans-serif;fill:var(--mute)">vorne</text><text x="255" y="271" text-anchor="middle" style="font:600 12px Figtree,sans-serif;fill:var(--mute)">hinten</text>`;
+  siteList(sex).forEach((k,i)=>{const s=SITE[k],x=s[3]+(s[2]==="h"?170:0),y=s[4],lx=x+(s[2]==="h"?(x<255?-16:16):(x<85?-16:16));
+    g+=`<ellipse cx="${x}" cy="${y}" rx="9" ry="3.2" transform="rotate(${s[5]} ${x} ${y})" fill="none" stroke="var(--tom)" stroke-width="2"/>
+    <circle cx="${lx}" cy="${y-12}" r="8" fill="var(--tom)"/><text x="${lx}" y="${y-8}" text-anchor="middle" style="font:700 11px Figtree,sans-serif;fill:#fff">${i+1}</text>`});
   return g;
 }
 function bfClass(bf,sex){
   const t=sex==="w"?[[14,"sehr niedrig"],[21,"sportlich"],[25,"fit"],[32,"durchschnittlich"],[99,"erhöht"]]:[[6,"sehr niedrig"],[14,"sportlich"],[18,"fit"],[25,"durchschnittlich"],[99,"erhöht"]];
   return t.find(x=>bf<x[0])[1];
 }
+let foldMM={};
+const toUnit=mm=>mm==null||mm===""?"":r1(cUnit==="cm"?mm/10:mm);
 function calcInit(){
-  const p=get("track.profile",null)||{},last=window.TrackBody.latest()||{};
-  if(p.sex)$("c_sex").value=p.sex;if(p.age&&!$("c_age").value)$("c_age").value=p.age;if(p.hgt&&!$("c_hgt").value)$("c_hgt").value=p.hgt;
+  const p=get("track.profile",null)||{};
+  if(!$("c_date").value)$("c_date").value=today();
+  if(p.sex&&!calcInit.done)$("c_sex").value=p.sex;if(p.age&&!$("c_age").value)$("c_age").value=p.age;if(p.hgt&&!$("c_hgt").value)$("c_hgt").value=p.hgt;
   const lv=k=>{const e=[...sorted()].reverse().find(x=>x[k]);return e?e[k]:""};
   if(!$("c_neck").value)$("c_neck").value=lv("neck");if(!$("c_waist").value)$("c_waist").value=lv("waist");if(!$("c_hip").value)$("c_hip").value=lv("hip");
-  calcUI();
+  calcInit.done=true;calcUI();
 }
-let foldVals={};
 function calcUI(){
-  const sex=$("c_sex").value;
-  chips($("cMeth"),[["fold","Hautfalten (Zange / Finger)"],["tape","Maßband"]],cMeth,v=>{cMeth=v;calcUI()});
-  document.querySelectorAll(".c-fold").forEach(e=>e.hidden=cMeth!=="fold");
-  document.querySelectorAll(".c-tape").forEach(e=>e.hidden=cMeth!=="tape");
-  $("c_age").parentElement.hidden=cMeth!=="fold";
+  const sex=$("c_sex").value,prev=[...sorted()].reverse();
+  chips($("cMeth"),[["fold","Speckfalten"],["tape","Maßband"]],cMeth,v=>{cMeth=v;calcUI()});
+  chips($("cUnit"),[["cm","cm"],["mm","mm"]],cUnit,v=>{cUnit=v;set("track.sfunit",v);calcUI()});
+  sec.querySelectorAll(".c-fold").forEach(e=>e.hidden=cMeth!=="fold");
+  sec.querySelectorAll(".c-tape").forEach(e=>e.hidden=cMeth!=="tape");
   $("cFig").innerHTML=figure(sex);
-  $("cSteps").innerHTML=SITES[sex].map(s=>`<li><b>${esc(s[1])}</b><small>${esc(s[2])}</small></li>`).join("");
-  $("cFolds").innerHTML=SITES[sex].map((s,i)=>`<div><label for="cf_${s[0]}">${i+1}. ${esc(s[1])} (mm)</label><input id="cf_${s[0]}" data-k="${s[0]}" type="number" inputmode="decimal" step="0.5" min="0" value="${esc(foldVals[s[0]]??"")}"></div>`).join("");
+  const need=FORMULA[sex];
+  $("cFolds").innerHTML=siteList(sex).map((k,i)=>{const s=SITE[k],last=prev.find(e=>e[k]);
+    return `<div class="fold"><span class="fnum">${i+1}</span><div class="ftx"><label for="cf_${k}"><b>${esc(s[0])}</b>${need.includes(k)?"":" <small>(nur Verlauf)</small>"}</label><small>${esc(s[1])}${last?" Zuletzt: "+esc(fmt(cUnit==="cm"?last[k]/10:last[k]))+" "+cUnit:""}</small></div>
+    <input id="cf_${k}" data-k="${k}" type="number" inputmode="decimal" step="${cUnit==="cm"?"0.1":"0.5"}" min="0" placeholder="${cUnit}" value="${esc(toUnit(foldMM[k]))}"></div>`}).join("");
   $("c_hipW").hidden=sex!=="w";
-  $("cTapeHint").textContent=sex==="w"?"Hals: direkt unter dem Kehlkopf. Bauch: an der schmalsten Stelle der Taille. Hüfte: an der breitesten Stelle des Pos. Maßband locker anlegen, nicht einschnüren, ausatmen.":"Hals: direkt unter dem Kehlkopf. Bauch: auf Höhe des Bauchnabels. Maßband locker anlegen, nicht einschnüren, entspannt ausatmen.";
+  $("cTapeHint").textContent=sex==="w"?"Hals: direkt unter dem Kehlkopf. Bauch: an der schmalsten Stelle der Taille. Hüfte: an der breitesten Stelle des Pos. Maßband locker anlegen, ausatmen.":"Hals: direkt unter dem Kehlkopf. Bauch: auf Höhe des Bauchnabels. Maßband locker anlegen, entspannt ausatmen.";
   calc();
 }
 let cResult=null;
 function calc(){
   const sex=$("c_sex").value,n=id=>numOrNull($(id).value);let bf=null,how="",err="";
   if(cMeth==="fold"){
-    const sites=SITES[sex],v=sites.map(s=>numOrNull(foldVals[s[0]]));const age=n("c_age");
+    const need=FORMULA[sex],v=need.map(k=>numOrNull(foldMM[k])),age=n("c_age");
     if(v.every(x=>x)&&age){
       const S=v.reduce((a,b)=>a+b,0);
       const bd=sex==="w"?1.0994921-0.0009929*S+0.0000023*S*S-0.0001392*age:1.10938-0.0008267*S+0.0000016*S*S-0.0002574*age;
-      bf=495/bd-450;how="Hautfalten, Summe "+fmt(S)+" mm";
-    }else err="Trag dein Alter und alle 3 Messwerte in Millimetern ein.";
+      bf=495/bd-450;how="Speckfalten";
+    }else err="Für das Körperfett brauche ich dein Alter und die Falten "+need.map(k=>SITE[k][0].replace(/ \(.*/,"")).join(", ")+". Po und unterer Rücken kannst du zusätzlich eintragen, um sie im Verlauf zu sehen.";
   }else{
     const h=n("c_hgt"),ne=n("c_neck"),wa=n("c_waist"),hi=n("c_hip");
     if(h&&ne&&wa&&(sex==="m"||hi)){
       const x=sex==="w"?wa+hi-ne:wa-ne;
       if(x<=0)err="Bauch muss größer sein als Hals. Bitte Maße prüfen.";
       else bf=sex==="w"?495/(1.29579-0.35004*Math.log10(x)+0.22100*Math.log10(h))-450:495/(1.0324-0.19077*Math.log10(x)+0.15456*Math.log10(h))-450;
-      how="Maßband (Navy-Methode)";
+      how="Maßband";
     }else err="Trag Größe, Hals und Bauch"+(sex==="w"?" und Hüfte":"")+" in cm ein.";
   }
-  if(bf!=null&&(bf<2||bf>70)){err="Das Ergebnis ist unrealistisch ("+fmt(bf)+" %). Bitte Messwerte prüfen.";bf=null}
+  if(bf!=null&&(bf<2||bf>70)){err="Das Ergebnis ist unrealistisch ("+fmt(bf)+" %). Bitte Messwerte prüfen"+(cMeth==="fold"?", vor allem die Einheit (cm oder mm).":".");bf=null}
   cResult=bf!=null?{bf:r1(bf),how}:null;
-  $("cUse").disabled=!cResult;
-  $("cRes").innerHTML=cResult?`Dein Körperfett<b>${esc(fmt(cResult.bf))} %</b>Bereich: ${esc(bfClass(cResult.bf,sex))} · berechnet aus ${esc(how)}. Schätzung, kann um einige Prozent abweichen. Wichtig ist der Verlauf, also immer gleich messen.`:esc(err);
+  const anyFold=cMeth==="fold"&&siteList(sex).some(k=>numOrNull(foldMM[k]));
+  $("cUse").disabled=!(cResult||anyFold);
+  $("cRes").innerHTML=cResult?`Dein Körperfett<b>${esc(fmt(cResult.bf))} %</b>Bereich: ${esc(bfClass(cResult.bf,sex))} · berechnet aus ${esc(how)}. Das ist eine Schätzung und kann um einige Prozent abweichen. Wichtig ist der Verlauf, also immer gleich messen.`:esc(err);
 }
-$("bCalc").addEventListener("toggle",()=>{if($("bCalc").open)calcInit()});
-$("bCalc").addEventListener("input",e=>{if(e.target.dataset.k)foldVals[e.target.dataset.k]=e.target.value;calc()});
+$("bCalc").addEventListener("input",e=>{const k=e.target.dataset.k;if(k){const v=numOrNull(e.target.value);foldMM[k]=v==null?null:(cUnit==="cm"?v*10:v)}calc()});
 $("c_sex").addEventListener("change",calcUI);
 $("cUse").onclick=()=>{
-  if(!cResult)return;$("b_bf").value=cResult.bf;
-  if(cMeth==="tape"){["neck","waist","hip"].forEach(k=>{const v=numOrNull($("c_"+k).value);if(v&&(k!=="hip"||$("c_sex").value==="w"))$("b_"+k).value=v})}
-  if(!$("b_note").value)$("b_note").value="Körperfett: "+cResult.how;
-  $("bSave").click();$("bCalc").open=false;
+  const date=$("c_date").value||today();if(date>today()){$("cMsg").textContent="Das Datum liegt in der Zukunft.";return}
+  const o={date};
+  if(cResult)o.bf=cResult.bf;
+  if(cMeth==="fold")siteList($("c_sex").value).forEach(k=>{const v=numOrNull(foldMM[k]);if(v)o[k]=r1(v)});
+  else ["neck","waist","hip"].forEach(k=>{const v=numOrNull($("c_"+k).value);if(v&&(k!=="hip"||$("c_sex").value==="w"))o[k]=v});
+  // gleiche Tagesmessung ergänzen statt doppelt anzulegen
+  const same=[...sorted()].reverse().find(e=>e.date===date);
+  if(same){o.id=same.id;o.note=same.note}else o.note=cResult?"Körperfett: "+cResult.how:"";
+  add(o);foldMM={};$("cMsg").textContent="Gespeichert für "+dLong(date)+(cResult?": "+fmt(cResult.bf)+" % Körperfett.":".");
+  if(o.bf){metric="bf"}renderAll();
 };
 
 /* ---------- Auswahl-Chips ---------- */
@@ -401,7 +431,7 @@ function renderList(){
   if($("bAll"))$("bAll").onclick=()=>{showAll=true;renderList()};
 }
 let showAll=false;
-function renderAll(){renderHero();renderChart();renderKcal();renderList()}
+function renderAll(){renderHero();calcInit();renderChart();renderKcal();renderList()}
 let rz;window.addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(()=>{if(!sec.hidden){renderChart();renderKcal()}},150)});
 window.addEventListener("track:body",()=>{body=get("track.body",[]);if(!sec.hidden)renderAll()});
 window.addEventListener("storage",e=>{if(e.key==="track.body"){body=get("track.body",[]);if(!sec.hidden)renderAll()}});
