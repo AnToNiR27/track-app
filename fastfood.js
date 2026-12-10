@@ -1,0 +1,30 @@
+// Ungefähre Werte pro Portion nach öffentlichen Nährwertangaben der Ketten (Deutschland).
+// [Name, Portion in g, kcal, Eiweiß g, Kohlenhydrate g, Fett g]. Angaben der Ketten können abweichen.
+window.FASTFOOD = [
+  ["McDonald's Big Mac",219,503,26,42,25],
+  ["McDonald's Hamburger",104,250,13,30,8],
+  ["McDonald's Cheeseburger",118,301,16,31,12],
+  ["McDonald's Hamburger Royal TS",240,520,29,38,28],
+  ["McDonald's McChicken Classic",165,390,15,41,18],
+  ["McDonald's Chicken McNuggets 6 Stück",104,259,15,16,15],
+  ["McDonald's Chicken McNuggets 9 Stück",156,389,22,24,23],
+  ["McDonald's Pommes mittel",114,333,4,42,16],
+  ["McDonald's Pommes groß",150,444,5,56,21],
+  ["McDonald's McFlurry Oreo",185,340,8,52,11],
+  ["Burger King Whopper",290,635,28,51,35],
+  ["Burger King Whopper Jr.",160,330,15,29,17],
+  ["Burger King Cheeseburger",125,300,16,30,13],
+  ["Burger King Long Chicken",210,600,20,55,33],
+  ["Burger King Chicken Nuggets 6 Stück",100,280,14,17,17],
+  ["Burger King Pommes mittel",116,330,4,42,16],
+  ["KFC Original Recipe Stück",110,250,22,8,15],
+  ["KFC Hot Wings 5 Stück",150,400,30,15,25],
+  ["KFC Zinger Burger",200,470,24,46,21],
+  ["KFC Pommes regulär",100,250,3,33,12],
+  ["Pizza Hut Pan Pizza Margherita (1 Stück)",95,240,10,27,10],
+  ["Pizza Hut Pan Pizza Salami (1 Stück)",100,270,11,27,13],
+  ["Subway Chicken Teriyaki 15 cm",250,330,25,45,5],
+  ["Subway Italian B.M.T. 15 cm",230,390,19,44,16],
+  ["Döner Kebab im Brot",350,700,35,70,30],
+  ["Currywurst mit Pommes",400,800,22,70,48]
+];
