@@ -232,7 +232,7 @@ const css=document.createElement("style");
 css.textContent=`
 .cx-score{display:flex;align-items:center;gap:16px}
 .cx-ring{--p:0;flex:none;width:96px;height:96px;border-radius:50%;background:conic-gradient(#fff calc(var(--p)*1%),rgba(255,255,255,.2) 0);display:grid;place-items:center}
-.cx-ring span{width:76px;height:76px;border-radius:50%;background:var(--green);display:grid;place-items:center;font:700 28px 'Source Serif 4',Georgia,system-ui,sans-serif}
+.cx-ring span{width:76px;height:76px;border-radius:50%;background:var(--green);display:grid;place-items:center;font:700 28px Inter,system-ui,sans-serif}
 .cx-todo{list-style:none;margin:0;padding:0}
 .cx-todo li{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--line);align-items:flex-start}
 .cx-todo li:first-child{border-top:0;padding-top:0}
@@ -303,7 +303,7 @@ function render(){
   const delta=W.score-Wprev.score,hasPrev=Wprev.logged>0;
   $("cxScoreCard").innerHTML=`
     <div class="cx-score"><div class="cx-ring" style="--p:${W.score}"><span>${W.score}</span></div>
-    <div><div style="opacity:.85;font-size:14px">Deine Woche (letzte 7 Tage)</div><div style="font:700 20px/1.25 'Source Serif 4',Georgia,system-ui,sans-serif">${esc(verdict(W.score))}</div>
+    <div><div style="opacity:.85;font-size:14px">Deine Woche (letzte 7 Tage)</div><div style="font:700 20px/1.25 Inter,system-ui,sans-serif">${esc(verdict(W.score))}</div>
     ${hasPrev?`<div style="font-size:14px;opacity:.9;margin-top:4px">${delta>0?"▲ "+delta+" Punkte besser":delta<0?"▼ "+(-delta)+" Punkte weniger":"Gleich"} als die Woche davor</div>`:""}</div></div>
     <div class="cx-bars">${W.parts.map(p=>`<div>${esc(p.name)} · ${esc(p.txt)}<div class="meter"><i style="width:${Math.round(p.v*100)}%"></i></div></div>`).join("")}</div>
     ${D.hasProfile?`<div style="font-size:14px;opacity:.85;margin-top:10px">Ziel: ${esc(GOALNAME[D.goal]||"")}${D.goalK?" · "+int(D.goalK)+" kcal":""}${D.protT?" · "+D.protT+" g Eiweiß":""}</div>`:""}`;

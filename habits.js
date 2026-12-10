@@ -76,7 +76,7 @@ css.textContent=`
 .hb-tabs button{min-height:38px;font-size:14px}
 .hb-tabs button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff}
 .hb-count{display:flex;align-items:center;gap:12px;margin-top:10px}
-.hb-count b{font:700 34px 'Source Serif 4',Georgia,system-ui,sans-serif;min-width:56px;text-align:center}
+.hb-count b{font:700 34px Inter,system-ui,sans-serif;min-width:56px;text-align:center}
 .hb-count button{width:52px;font-size:22px;padding:0}
 .hb-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:12px}
 .hb-grid div{border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-size:13px;color:var(--mute)}

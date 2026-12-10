@@ -20,7 +20,7 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
-h1,h2,.lcd b,.big{font-family:'Source Serif 4',Georgia,system-ui,sans-serif}
+h1,h2,.lcd b,.big{font-family:Inter,system-ui,sans-serif}
 h1{font-size:24px;line-height:1.1;margin:0;font-weight:600;letter-spacing:-.01em}
 h2{font-size:19px;margin:0 0 12px;font-weight:600;letter-spacing:-.005em}
 .top{background:linear-gradient(135deg,#5a1128,#6b1530 55%,#4e0f23);color:#fff;padding:calc(16px + env(safe-area-inset-top)) max(5vw,16px) 16px;border-bottom:3px solid #16306b}
@@ -121,7 +121,7 @@ nav button[aria-current=true]{color:var(--wine);border-top-color:var(--wine);fon
 .move h3 button{min-height:36px;font-size:14px;padding:0 12px}
 .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .tiles div{background:var(--bg);border-radius:10px;padding:8px 10px;font-size:13px;color:var(--mute)}
-.tiles b{display:block;font:700 22px 'Source Serif 4',Georgia,sans-serif;color:var(--ink);white-space:nowrap}
+.tiles b{display:block;font:700 22px Inter,system-ui,sans-serif;letter-spacing:-.02em;color:var(--ink);white-space:nowrap}
 .move .meter{margin-top:10px;height:8px}.move .meter i{background:var(--green)}
 .move p{margin:8px 0 0;font-size:14px;color:var(--mute)}
 .side .sidetop{display:flex;flex-direction:column;gap:8px}.side h2{margin:0}
@@ -142,7 +142,7 @@ nav button[aria-current=true]{color:var(--wine);border-top-color:var(--wine);fon
 .mgrid{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;max-height:210px;overflow:auto}.mgrid button{min-height:38px;font-size:14px;border-radius:999px;padding:0 12px}
 .mgrid button[aria-pressed=true],.seg button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
 .seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:6px}.seg button{padding:0 4px;font-size:14px}
-.mealres{margin-top:14px;background:var(--soft);border-radius:12px;padding:12px 14px}.mealres b{display:block;font:600 34px 'Source Serif 4',Georgia,serif;color:var(--wine);line-height:1.1}.mealres small{color:var(--mute);font-size:13.5px}
+.mealres{margin-top:14px;background:var(--soft);border-radius:12px;padding:12px 14px}.mealres b{display:block;font:600 34px Inter,system-ui,sans-serif;color:var(--wine);line-height:1.1}.mealres small{color:var(--mute);font-size:13.5px}
 details{margin-top:12px;font-size:14px;color:var(--mute)}
 </style>
 </head>
@@ -360,9 +360,9 @@ details{margin-top:12px;font-size:14px;color:var(--mute)}
   <button data-v="need">Mein Bedarf</button>
 </nav>
 
-<script src="vendor/zxing-library.min.js?v=1210p"></script>
-<script src="fastfood.js?v=1210p"></script>
-<script src="meals.js?v=1210p"></script>
+<script src="vendor/zxing-library.min.js?v=1210q"></script>
+<script src="fastfood.js?v=1210q"></script>
+<script src="meals.js?v=1210q"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -857,18 +857,19 @@ $("strip").onclick=e=>{
 $("undoBtn").onclick=()=>{if(!lastAdd)return;entries=entries.filter(x=>x.id!==lastAdd);save();render();renderQuick();renderStrip();lastAdd=null;$("undo").hidden=true};
 window.addEventListener("track:view",e=>{if(e.detail==="diary")renderStrip()});
 
-$("day").value=today();resetForm();need();healthHash();renderQuick();setDish(dish,true);renderStrip();$("ver").textContent="Version 10.12.2026 p";
+$("day").value=today();resetForm();need();healthHash();renderQuick();setDish(dish,true);renderStrip();$("ver").textContent="Version 10.12.2026 q";
 }
 </script>
-<script src="body.js?v=1210p"></script>
-<script src="habits.js?v=1210p"></script>
-<script src="coach.js?v=1210p"></script>
-<script src="mood.js?v=1210p"></script>
-<script src="health.js?v=1210p"></script>
-<script src="askclaude.js?v=1210p"></script>
-<script src="extras.js?v=1210p"></script>
-<script src="body3d.js?v=1210p"></script>
-<script src="health-native.js?v=1210p"></script>
-<script src="nav.js?v=1210p"></script>
+<script src="body.js?v=1210q"></script>
+<script src="habits.js?v=1210q"></script>
+<script src="coach.js?v=1210q"></script>
+<script src="mood.js?v=1210q"></script>
+<script src="health.js?v=1210q"></script>
+<script src="askclaude.js?v=1210q"></script>
+<script src="extras.js?v=1210q"></script>
+<script src="body3d.js?v=1210q"></script>
+<script src="health-native.js?v=1210q"></script>
+<script src="home.js?v=1210q"></script>
+<script src="nav.js?v=1210q"></script>
 </body>
 </html>
