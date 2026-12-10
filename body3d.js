@@ -391,7 +391,13 @@ function morphParams(p) {
   d.armmus = lean * U * .8; d.legmus = lean * U * .6; d.calfmus = lean * .4;
   d.vshape = (m ? U * .3 : 0) + A("vshape");
   ["shoulders", "delt", "calf", "neck", "dneck", "butt", "legs"].forEach(k => d[k] = (d[k] || 0) + A(k));
-  d.foremus = A("forearm") + lean * .3;
+  d.foremus = A("forearm") * 1.6 + lean * .3;
+  // Eichung: 80 % auf allen Muskelreglern = sehr muskulöser Comic-Kämpfer, 100 % geht darüber hinaus
+  d.armmus = (d.armmus || 0) + Math.max(0, A("arm")) * 1.6;
+  d.delt += Math.max(0, A("delt")) * .8 + Math.max(0, A("shoulders")) * .3;
+  d.neck += Math.max(0, A("neck")) * .6;
+  d.thigh -= Math.max(0, A("thigh")) * .25;
+  d.waist += Math.max(0, A("muscle")) * .35;
   if (posing) { d.armmus = (d.armmus || 0) + .9; d.foremus += .6; }
   // Comic-Muskeln: trainierte Körper deutlich muskulöser zeigen
   const mb = clamp((U - .45) * 2.2, 0, 1.2) * (m ? 1 : .55);
