@@ -57,6 +57,10 @@ const css = `
 #v-body3d .b3-sl{display:grid;grid-template-columns:130px 1fr 58px;gap:8px;align-items:center;font-size:14px;margin:6px 0}
 #v-body3d .b3-sl input{width:100%;accent-color:var(--green)}
 #v-body3d .b3-sl output{font-size:13px;color:var(--mute);text-align:right}
+#v-body3d .b3-plan{margin-top:12px;background:light-dark(#f1f3ee,#22322a);border-radius:12px;padding:12px 14px;font-size:14px}
+#v-body3d .b3-plan h3{font-size:15px;margin:10px 0 4px}#v-body3d .b3-plan h3:first-child{margin-top:0}
+#v-body3d .b3-plan ul{margin:4px 0;padding-left:18px}
+#v-body3d .b3-warn{background:#fff3cd;color:#5c4400;border-radius:10px;padding:8px 10px;margin-top:8px;font-size:13px}
 #v-body3d .b3-note{font-size:13px;color:var(--mute);margin:8px 0 0}
 `;
 const style = document.createElement("style"); style.textContent = css; document.head.appendChild(style);
@@ -70,7 +74,7 @@ sec.innerHTML = `
   <div class="b3-modes" id="b3Mode" role="group" aria-label="Ansicht">
     <button data-m="now" aria-pressed="true">Jetzt</button>
     <button data-m="cmp" aria-pressed="false">Vorher / Nachher</button>
-    <button data-m="goal" aria-pressed="false">Mein Ziel</button>
+    <button data-m="goal" aria-pressed="false">Zukunfts-Ich</button>
   </div>
   <div class="b3-stage" id="b3Stage"><div class="b3-load" id="b3Load">3D wird geladen …</div><div class="b3-hint">Zum Drehen wischen</div><div class="b3-tags" id="b3Tags"></div></div>
   <div class="b3-time" id="b3Time" hidden>
@@ -88,6 +92,16 @@ sec.innerHTML = `
   <details style="margin-top:12px"><summary>Wie entsteht die Figur?</summary>
     <p>Die Figur ist ein echtes 3D-Menschenmodell (MakeHuman, frei nutzbar). Es wird aus deinen Zahlen geformt: Geschlecht, Größe, Gewicht, Körperfett und Umfänge (Bauch, Brust, Hüfte, Arm, Oberschenkel). Fehlt ein Wert, wird er geschätzt (Körperfett nach der Deurenberg-Formel aus BMI und Alter) und mit ≈ markiert. Unter „Figur anpassen“ kannst du jedes Körperteil selbst einstellen, damit die Figur dir ähnlicher wird. Ein Foto wird nicht in 3D umgewandelt: Das bräuchte spezielle KI auf einem Server, und dein Foto müsste dein Handy verlassen. Deshalb bleiben deine Fotos privat und dienen nur dem Vorher/Nachher-Vergleich.</p>
   </details>
+</div>
+<div class="card" id="b3Fut" hidden>
+  <h2>Dein Zukunfts-Ich</h2>
+  <p class="b3-note" style="margin-top:0">Stell ein, wie du in Zukunft aussehen willst. Die App rechnet daraus dein Zielgewicht, wie lange es dauert, was du essen solltest und welche Muskeln du trainieren musst.</p>
+  <label class="b3-sl"><span>Körperfett-Ziel</span><input type="range" id="b3FBf" min="6" max="45" step="1"><output id="b3FBfO"></output></label>
+  <p class="b3-note" style="margin:2px 0 8px">Muskelaufbau pro Muskelgruppe (0 = so lassen wie jetzt)</p>
+  <div id="b3FMus"></div>
+  <div id="b3Plan"></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="b3-btn pri" id="b3FApply">Als mein Ziel übernehmen</button><button class="b3-btn" id="b3FReset">Zurücksetzen</button></div>
+  <p class="b3-note" id="b3FMsg"></p>
 </div>
 <div class="card" id="b3Adj">
   <h2>Figur anpassen</h2>
@@ -196,13 +210,13 @@ function complete(e, pr) {
     arm: m ? 29 + 9 * M + 0.35 * d : 27 + 0.3 * d,
     thigh: m ? 53 + 8 * M + 0.5 * d : 56 + 0.55 * d
   };
-  const meas = {}, o = { m, h, kg, bf, M, ffmi, est, date: e.date, base, meas };
+  const meas = {}, o = { m, h, kg, bf, M, ffmi, lean, est, date: e.date, base, meas };
   for (const k in base) { if (e[k]) meas[k] = e[k]; else est[k] = 1; o[k] = e[k] || base[k]; }
   return o;
 }
 function mix(a, b, t) {
   const o = { m: a.m, h: a.h, est: t >= .999 ? b.est : t <= .001 ? a.est : Object.assign({}, a.est, b.est), date: t < .5 ? a.date : b.date };
-  ["kg", "bf", "M", "ffmi", "waist", "hip", "chest", "arm", "thigh"].forEach(k => o[k] = lerp(a[k], b[k], t));
+  ["kg", "bf", "M", "ffmi", "lean", "waist", "hip", "chest", "arm", "thigh"].forEach(k => o[k] = lerp(a[k], b[k], t));
   o.base = {}; o.meas = {};
   for (const k in a.base) { o.base[k] = lerp(a.base[k], b.base[k], t); if (a.meas[k] || b.meas[k]) o.meas[k] = lerp(a.meas[k] || a.base[k], b.meas[k] || b.base[k], t); }
   return o;
@@ -350,12 +364,13 @@ function morphParams(p) {
   d.vshape = (m ? U * .3 : 0) + A("vshape");
   ["shoulders", "delt", "calf", "neck", "dneck", "butt", "legs"].forEach(k => d[k] = (d[k] || 0) + A(k));
   d.foremus = A("forearm") + lean * .3;
+  if (p.fx) for (const k in p.fx) d[k] = (d[k] || 0) + p.fx[k];
   // Starkes Übergewicht: mehr Volumen an Rumpf, Taille, Armen und Beinen, als die Grundform allein zeigt
   const ob = clamp((bmi - 27) / 10, 0, 1);
   d.waist += ob * .8; d.torsod = ob * .6; d.torsow = ob * .3; d.hips += ob * .3;
   d.armfat = ob * .7; d.legfat = ob * .6; d.forefat = ob * .4; d.calffat = ob * .3; d.belly += ob * .3;
   d.dneck += m ? clamp((p.bf - 30) / 15, 0, .7) : clamp((p.bf - 38) / 15, 0, .6);
-  return { g: m ? 1 : 0, U, W, Hh, cup: clamp(.5 + A("bust") * .5, 0, 1), d };
+  return { g: m ? 1 : 0, U, W, Hh, cup: clamp(.5 + (p.bf - 27) / 28 + A("bust") * .5, 0, 1), d };
 }
 
 function blend(q, out) {
@@ -452,9 +467,7 @@ function render() {
   const { pr, raw, pts } = data();
   $("b3Demo").hidden = !demo;
   $("b3Quick").hidden = demo || !!(window.TrackBody);
-  const goalBtn = sec.querySelector('[data-m=goal]');
-  goalBtn.hidden = !pr.tw;
-  if (mode === "goal" && !pr.tw) mode = "now";
+  $("b3Fut").hidden = mode !== "goal" || !pts.length;
   $("b3Mode").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.m === mode));
   adjUI();
   const msg = [];
@@ -473,7 +486,7 @@ function render() {
   if (multi) $("b3Tc").textContent = deDate(cur.date);
   let figs;
   if (mode === "cmp" && multi) figs = [[pts[0], "Start"], [cur, v >= 1000 ? "Jetzt" : "Dann"]];
-  else if (mode === "goal") { const last = pts[pts.length - 1]; figs = [[last, "Jetzt"], [complete(goalOf(last, pr.tw), pr), "Ziel"]]; }
+  else if (mode === "goal") { const last = pts[pts.length - 1], fp = futurePoint(last, pr); figs = [[last, "Jetzt"], [fp, "Zukunft"]]; renderPlan(last, fp, pr); }
   else figs = [[cur, multi && v < 1000 ? "Dann" : "Jetzt"]];
   if (mode === "cmp" && !multi) msg.push("Für Vorher/Nachher brauchst du mindestens zwei Einträge an verschiedenen Tagen.");
   if (figs.some(f => f[0].est.bf)) msg.push("≈ Körperfett geschätzt. Mit einer Messung (Waage mit Körperfett, Maßband) wird die Figur genauer.");
@@ -485,10 +498,12 @@ function render() {
     const a = A[k], b = B[k], e = B.est[k] ? "≈ " : "";
     if (!two) return `<div>${label}<b>${e}${fmt(b)} ${unit}</b></div>`;
     const d = b - a, cls = Math.abs(d) < .05 ? "" : (d < 0) === lowerIsGood ? "good" : "bad";
-    const txt = mode === "goal" ? "bis zum Ziel" : "seit Start";
+    const txt = mode === "goal" ? "bis dahin" : "seit Start";
     return `<div>${label}<b>${e}${fmt(b)} ${unit}</b><i class="${cls}">${d > 0 ? "+" : ""}${fmt(d)} ${unit} ${txt}</i></div>`;
   };
-  $("b3Stats").innerHTML = cell("Gewicht", "kg", "kg", true) + cell("Körperfett", "bf", "%", true) + cell("Bauch", "waist", "cm", true);
+  $("b3Stats").innerHTML = mode === "goal"
+    ? cell("Gewicht", "kg", "kg", B.bf <= A.bf) + cell("Körperfett", "bf", "%", true) + cell("Muskeln", "lean", "kg", false)
+    : cell("Gewicht", "kg", "kg", true) + cell("Körperfett", "bf", "%", true) + cell("Bauch", "waist", "cm", true);
   $("b3Tags").innerHTML = figs.map(([p, l]) => `<span><b>${esc(l)}</b><br>${p.date && p.date !== "Ziel" ? esc(deDate(p.date)) + " · " : ""}${fmt(p.kg)} kg</span>`).join("");
 
   if (!THREE) return;
@@ -514,7 +529,7 @@ async function show() {
 function hide() { running = false; }
 // Wenn index.html ein generisches view() hat, übernimmt das Event "track:view" das Umschalten.
 
-$("b3Mode").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; mode = b.dataset.m; if (mode === "cmp") autoRot = true; render(); });
+$("b3Mode").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; mode = b.dataset.m; if (mode === "goal") setTimeout(futUI); if (mode === "cmp") autoRot = true; render(); });
 $("b3Range").addEventListener("input", render);
 $("b3DemoBtn").onclick = () => { demo = true; mode = "cmp"; $("b3Range").value = 1000; render(); };
 $("b3DemoEnd").onclick = () => { demo = false; mode = "now"; render(); };
@@ -558,6 +573,105 @@ $("b3Sex").onclick = e => { const b = e.target.closest("button"); if (!b) return
 $("b3HairT").onclick = e => { const b = e.target.closest("button"); if (!b) return; showHair = b.dataset.h === "1"; set("track.body3d.hair", showHair); adjUI(); render(); };
 $("b3Reset").onclick = () => { adj = {}; set("track.body3d.adjust", adj); showHair = true; set("track.body3d.hair", true); adjUI(); render(); };
 adjUI();
+
+/* ---------- Zukunfts-Ich ---------- */
+// Muskelgruppen: Schlüssel, Name, max. Zuwachs in kg (natürlich, mehrere Jahre), Formziele, Übungen
+const MUS = [
+  ["chest", "Brust", 1.5, { pecs: .9 }, "Bankdrücken, Liegestütze, Schrägbankdrücken"],
+  ["shoulders", "Schultern", 1.5, { delt: .9, shoulders: .25 }, "Schulterdrücken, Seitheben, Face Pulls"],
+  ["back", "Rücken", 2.5, { lats: .8, vshape: .5 }, "Klimmzüge, Latziehen, Rudern"],
+  ["arms", "Oberarme", 1.5, { armmus: .9 }, "Bizepscurls, Trizepsdrücken, Dips"],
+  ["forearms", "Unterarme", .5, { foremus: .8 }, "Hammercurls, Farmer's Walk"],
+  ["abs", "Bauchmuskeln", .5, { belly: -.25 }, "Crunches, Plank, Beinheben (sichtbar erst bei wenig Körperfett)"],
+  ["glutes", "Po", 1.5, { butt: .7 }, "Hip Thrusts, Kniebeugen, Ausfallschritte"],
+  ["thighs", "Oberschenkel", 3, { legmus: .9, thigh: .2 }, "Kniebeugen, Beinpresse, Rumänisches Kreuzheben"],
+  ["calves", "Waden", .7, { calfmus: .9 }, "Wadenheben stehend und sitzend"],
+  ["neck", "Nacken", .3, { neck: .4 }, "Shrugs, Nackenübungen"]
+];
+let fut = get("track.future", null);
+function futDefault(cur) {
+  const m = cur.m, bf = Math.round(Math.max(m ? 12 : 20, Math.min(cur.bf, cur.bf - 8)));
+  const mus = {}; MUS.forEach(x => mus[x[0]] = 30);
+  return { bf, mus };
+}
+function futurePoint(cur, pr) {
+  if (!fut || !fut.mus) fut = futDefault(cur);
+  const k = cur.m ? 1 : .6;
+  let gain = 0; const fx = {};
+  MUS.forEach(([key, , kg, shape]) => {
+    const v = clamp(+fut.mus[key] || 0, 0, 100) / 100;
+    gain += kg * k * v;
+    for (const t in shape) fx[t] = (fx[t] || 0) + shape[t] * v;
+  });
+  const bf = clamp(+fut.bf || cur.bf, 5, 50);
+  const lean = cur.kg * (1 - cur.bf / 100) + gain;
+  const kgF = lean / (1 - bf / 100);
+  const p = complete({ date: "Ziel", kg: kgF, bf }, pr);
+  p.fx = fx; p.gain = gain; p.est = {};
+  return p;
+}
+const RND = n => Math.round(n / 10) * 10;
+function renderPlan(cur, fp, pr) {
+  const prof = get("track.profile", {}) || {}, pal = parseFloat(prof.pal) || 1.55, m = cur.m;
+  const bmr = 10 * cur.kg + 6.25 * pr.hcm - 5 * pr.age + (m ? 5 : -161), tdee = bmr * pal;
+  const fatNow = cur.kg * cur.bf / 100, fatF = fp.kg * fp.bf / 100, dFat = fatF - fatNow, gain = fp.gain;
+  const wCut = dFat < -1 ? Math.ceil(-dFat / (cur.kg * .006)) : 0;           // ca. 0,6 % Körpergewicht pro Woche
+  const mBuild = gain > .3 ? Math.ceil(gain / (m ? .5 : .25)) : 0;            // realistischer natürlicher Zuwachs pro Monat
+  const total = wCut + Math.round(mBuild * 4.35 * (wCut ? .7 : 1));         // teilweise gleichzeitig möglich
+  const end = new Date(); end.setDate(end.getDate() + total * 7);
+  const phases = [];
+  if (wCut) phases.push({ goal: "cut", t: `Phase 1: Fett abbauen (ca. ${wCut} Wochen)`, kcal: RND(Math.max(m ? 1500 : 1200, tdee * .8)), prot: 0, tw: r1(cur.kg + dFat), wk: wCut,
+    food: ["Etwa 20 % weniger essen, als du verbrauchst", "Viel Eiweiß hält die Muskeln: Quark, Skyr, Hähnchen, Fisch, Eier, Linsen", "Viel Gemüse und Vollkorn machen satt", "Zucker, Säfte und Alkohol stark reduzieren"] });
+  if (mBuild) phases.push({ goal: "lean", t: `${wCut ? "Phase 2" : "Phase 1"}: Muskeln aufbauen (ca. ${mBuild} Monate)`, kcal: RND(tdee * 1.1), prot: Math.round(1.8 * fp.kg), tw: r1(fp.kg), wk: Math.round(mBuild * 4.35),
+    food: ["Etwa 10 % mehr essen, als du verbrauchst", "Eiweiß auf 3–5 Mahlzeiten verteilen, je 25–40 g", "Kohlenhydrate rund ums Training (Reis, Haferflocken, Kartoffeln)", "Langsam zunehmen: etwa 0,25–0,5 kg pro Monat"] });
+  if (!phases.length) phases.push({ goal: dFat > 1 ? "gain" : "hold", t: "Halten", kcal: RND(tdee), prot: Math.round(1.6 * cur.kg), tw: r1(fp.kg), wk: 0, food: ["So viel essen, wie du verbrauchst", "Genug Eiweiß: etwa 1,6 g pro kg Körpergewicht"] });
+  phases.forEach(ph => { if (ph.goal === "cut") ph.prot = Math.round(2.2 * cur.kg * (1 - cur.bf / 100)); });
+  const groups = MUS.filter(x => (+fut.mus[x[0]] || 0) > 0).sort((a, b) => fut.mus[b[0]] - fut.mus[a[0]]);
+  const warns = [];
+  if (fp.bf < (m ? 8 : 16)) warns.push(`${fmt(fp.bf)} % Körperfett ist sehr niedrig. Das hält man nur kurz (z. B. für einen Wettkampf). Gesund und dauerhaft ist eher ${m ? "10–20" : "18–28"} %.`);
+  const bmiF = fp.kg / (fp.h * fp.h); if (bmiF < 18.5) warns.push("Dein Zielgewicht wäre Untergewicht (BMI unter 18,5). Bitte wähle ein anderes Ziel.");
+  if (total > 156) warns.push("Das ist ein Ziel für mehr als 3 Jahre. Setz dir Zwischenziele, das motiviert mehr.");
+  if (m && gain > 8 || !m && gain > 5) warns.push("So viel Muskelaufbau dauert natürlich mehrere Jahre konsequentes Training.");
+  if (fp.bf > (m ? 25 : 32)) warns.push("Mit diesem Körperfett bleibt das Gesundheitsrisiko erhöht. Weniger Körperfett wäre besser.");
+  const absOk = fp.bf <= (m ? 13 : 20);
+  $("b3Plan").innerHTML = `<div class="b3-plan">
+    <h3>Dein Ziel</h3>
+    <div>${fmt(fp.kg)} kg bei ${fmt(fp.bf)} % Körperfett · Fett ${dFat < 0 ? "−" + fmt(-dFat) : "+" + fmt(dFat)} kg · Muskeln +${fmt(gain)} kg</div>
+    <div>Dauer: etwa <b>${total} Wochen</b>${total ? ", also ungefähr bis " + end.toLocaleDateString("de-DE", { month: "long", year: "numeric" }) : ""}.${absOk ? " Bei diesem Körperfett werden Bauchmuskeln sichtbar." : (fut.mus.abs > 0 ? ` Bauchmuskeln werden erst unter etwa ${m ? 13 : 20} % Körperfett sichtbar.` : "")}</div>
+    ${phases.map(ph => `<h3>${esc(ph.t)}</h3><div><b>${ph.kcal.toLocaleString("de-DE")} kcal</b> am Tag, davon <b>${ph.prot} g Eiweiß</b></div><ul>${ph.food.map(f => `<li>${esc(f)}</li>`).join("")}</ul>`).join("")}
+    ${groups.length ? `<h3>Training (3–4× pro Woche Krafttraining)</h3><ul>${groups.map(([k, n, , , ex]) => `<li><b>${esc(n)}</b>: ${Math.round(6 + 14 * fut.mus[k] / 100)} Sätze pro Woche. ${esc(ex)}</li>`).join("")}</ul>` : ""}
+    ${wCut ? "<div>Dazu täglich 8.000–10.000 Schritte, das hilft beim Fettabbau.</div>" : ""}
+    <div class="b3-note">Schätzung nach üblichen Werten (Fettabbau ca. 0,6 % des Körpergewichts pro Woche, natürlicher Muskelaufbau ${m ? "ca. 0,5" : "ca. 0,25"} kg pro Monat). Dein Körper kann schneller oder langsamer sein.</div>
+  </div>${warns.map(w => `<div class="b3-warn">${esc(w)}</div>`).join("")}`;
+  renderPlan.last = phases[0];
+}
+function futUI() {
+  const { pts } = data(); if (!pts.length) return;
+  const cur = pts[pts.length - 1];
+  if (!fut || !fut.mus) fut = futDefault(cur);
+  $("b3FBf").value = Math.round(fut.bf); $("b3FBfO").textContent = Math.round(fut.bf) + " %";
+  $("b3FMus").querySelectorAll("input").forEach(i => { i.value = fut.mus[i.name] || 0; i.nextElementSibling.textContent = (fut.mus[i.name] || 0) + " %"; });
+}
+$("b3FMus").innerHTML = MUS.map(([k, n]) => `<label class="b3-sl"><span>${esc(n)}</span><input type="range" name="${k}" min="0" max="100" step="5" value="0"><output>0 %</output></label>`).join("");
+const saveFut = () => { if (!demo) set("track.future", fut); rerender(); };
+$("b3FBf").addEventListener("input", e => { fut.bf = +e.target.value; $("b3FBfO").textContent = fut.bf + " %"; saveFut(); });
+$("b3FMus").addEventListener("input", e => { const i = e.target; if (!i.name) return; fut.mus[i.name] = +i.value; i.nextElementSibling.textContent = i.value + " %"; saveFut(); });
+$("b3FReset").onclick = () => { fut = null; if (!demo) localStorage.removeItem("track.future"); render(); futUI(); };
+$("b3FApply").onclick = () => {
+  const ph = renderPlan.last; if (!ph) return;
+  if (demo) { $("b3FMsg").textContent = "Im Beispiel wird nichts übernommen. Beende zuerst das Beispiel."; return; }
+  fut.appliedAt = new Date().toISOString(); fut.phase = ph; set("track.future", fut);
+  const setV = (id, v) => { const el = $(id); if (el) { el.value = v; el.dispatchEvent(new Event("input", { bubbles: true })); } };
+  if ($("tw")) {
+    setV("tw", ph.wk ? ph.tw : ""); setV("wk", ph.wk || "");
+    const r = document.querySelector(`input[name=goal][value="${ph.goal}"]`); if (r) { r.checked = true; r.dispatchEvent(new Event("change", { bubbles: true })); }
+    if ($("useGoal")) $("useGoal").click();
+  } else {
+    const p = get("track.profile", {}) || {}; p.tw = ph.tw; p.wk = ph.wk; p.goal = ph.goal; set("track.profile", p); set("track.goal", ph.kcal);
+  }
+  dispatchEvent(new CustomEvent("track:future", { detail: fut }));
+  $("b3FMsg").textContent = `Übernommen: Zielgewicht ${fmt(ph.tw)} kg${ph.wk ? " in " + ph.wk + " Wochen" : ""}. Dein Tagesziel steht jetzt in „Mein Bedarf“, der Coach richtet sich danach.`;
+};
 
 /* ---------- Fotos (IndexedDB, bleiben auf dem Gerät) ---------- */
 let dbP = null;

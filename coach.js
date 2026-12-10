@@ -84,6 +84,11 @@ function trend(body){
   return{perWeek:sxx?sxy/sxx*7:0,span,n:pts.length};
 }
 function trendAdvice(D,T,avgK){
+  const cy=window.TrackMood&&TrackMood.cycleOn()?TrackMood.phase(today()):null;
+  const pre=cy&&(cy.ph==="pms"||cy.ph==="men")?" Hinweis: Rund um die Periode lagert der Körper oft 0,5–2 kg Wasser ein. Vergleiche dein Gewicht am besten immer am gleichen Zyklustag.":"";
+  return trendAdvice0(D,T,avgK)+pre;
+}
+function trendAdvice0(D,T,avgK){
   if(!T)return D.body.length<2?"Wiege dich 2–3 Mal pro Woche morgens nach dem Klo. Ab etwa 2 Wochen Messungen kann ich dir sagen, ob dein Plan wirkt.":"Noch zu wenig Messungen für einen Trend. Wiege dich weiter 2–3 Mal pro Woche.";
   const w=T.perWeek,pct=D.kg?w/D.kg*100:0,s=(w>0?"+":"")+fmt(w)+" kg pro Woche";
   const onTarget=avgK&&D.goalK?Math.abs(avgK-D.goalK)/D.goalK<=0.1:false;
@@ -278,6 +283,7 @@ if(nav)nav.addEventListener("click",e=>{const b=e.target.closest("button");if(!b
 window.addEventListener("track:view",e=>{if(e.detail==="coach"){sec.hidden=false;render()}});
 window.addEventListener("track:body",()=>{if(!sec.hidden)render()});
 window.addEventListener("track:habits",()=>{if(!sec.hidden)render()});
+window.addEventListener("track:mood",()=>{if(!sec.hidden)render()});
 window.addEventListener("storage",()=>{if(!sec.hidden)render()});
 
 function bodyTab(){const b=[...document.querySelectorAll("nav button")].find(x=>/body|körper|koerper/i.test(x.dataset.v||""));return b&&b.dataset.v}
@@ -340,6 +346,13 @@ function render(){
     if(S.usesNicotine){const td=H[t]||{},n=num(td.cig)+num(td.snus);
       if(td.cig==null&&td.snus==null)todo.push(["🚭","Rauchen / Snus heute","Zähl mit, wie viele Zigaretten oder Beutel es heute werden. Was man misst, kann man senken.",`<button data-habit="smoke">Zählen</button>`]);
       else if(!n)todo.push(["🌿","Heute nikotinfrei","Stark! Jeder freie Tag zählt für Herz, Lunge und Ausdauer."]);}
+  }
+  if(window.TrackMood){
+    const M=(get("track.mood",[])||[]).filter(m=>m.date===t);
+    if(!M.length&&hour>=12)todo.push(["💭","Wie geht's dir heute?","Ein Klick auf deine Stimmung, und wenn du Heißhunger hattest, wann und wo. So finden wir deine Muster.",`<button data-mood="1">Gefühl eintragen</button>`]);
+    const ph=TrackMood.cycleOn()?TrackMood.phase(t):null;
+    if(ph&&ph.ph==="pms")todo.push(["🌸","Die Tage vor deiner Periode","Mehr Hunger und 0,5–2 kg mehr auf der Waage (Wasser) sind jetzt normal. Nicht verunsichern lassen. Eine kleine Extra-Portion Eiweiß oder Obst ist okay."]);
+    else if(ph&&ph.ph==="men")todo.push(["🌸","Periode, Zyklustag "+ph.day,"Hör auf deinen Körper. Leichtes Training und Spazierengehen können Krämpfe lindern. Eisenreich essen (Fleisch, Hülsenfrüchte, Haferflocken)."]);
   }
   // Serie
   let streak=0,d=td.n?t:shift(t,-1);while(D.byDay[d]&&D.byDay[d].n){streak++;d=shift(d,-1)}
@@ -409,6 +422,7 @@ sec.addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;
   const C=get("track.coach",{})||{};C.log=C.log||[];
   if(b.dataset.go){go(b.dataset.go);return}
+  if(b.dataset.mood){if(window.TrackMood)TrackMood.open();return}
   if(b.dataset.habit){if(window.TrackHabits)TrackHabits.open(b.dataset.habit);return}
   if(b.dataset.scroll){$(b.dataset.scroll).scrollIntoView({behavior:"smooth"});return}
   if(b.dataset.done){const keys=SPLIT[(C.plan||{}).days]||SPLIT[3];C.log.push({date:today(),s:keys[C.log.length%keys.length]});put("track.coach",C);render();return}
