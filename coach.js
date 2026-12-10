@@ -19,7 +19,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const get=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}};
 const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 
-const PROT={hold:1.4,lose:1.6,cut:2.0,lean:1.8,gain:1.6};
+const PROT={hold:1.4,lose:1.6,cut:2.0,lean:2.0,gain:1.8};
 const GOALNAME={hold:"Gewicht halten",lose:"Abnehmen",cut:"Fett verlieren, Muskeln halten",lean:"Muskelaufbau",gain:"Zunehmen"};
 
 /* ---------- Daten lesen ---------- */
@@ -38,7 +38,9 @@ function data(){
   let refKg=kg;
   if(kg&&bf>0&&bf<60)refKg=Math.min(kg,kg*(1-bf/100)/0.85);
   else if(kg&&hm>1&&kg/(hm*hm)>27)refKg=25*hm*hm;
-  const protT=refKg?Math.round(refKg*(PROT[goal]||1.4)):0;
+  // Eiweißziel aus „Mein Bedarf“ (bei Muskelaufbau 2 g pro kg Körpergewicht), sonst eigene Schätzung
+  const pg=num(get("track.protGoal",0));
+  const protT=pg||(refKg?Math.round(refKg*(PROT[goal]||1.4)):0);
   const byDay={};
   entries.forEach(e=>{if(!e||!e.date)return;const d=byDay[e.date]||(byDay[e.date]={k:0,p:0,n:0});d.k+=num(e.kcal);d.p+=num(e.p100)*num(e.grams)/100;d.n++});
   return{entries,profile,goalK,body,coach,goal,kg,protT,byDay,hasProfile:!!(profile&&num(profile.wgt)&&num(profile.hgt)&&num(profile.age))};
@@ -321,7 +323,8 @@ function render(){
   }
   if(D.protT&&td.n){
     const gap=Math.round(D.protT-td.p);
-    if(gap>15)todo.push(["🥚","Noch "+gap+" g Eiweiß","Zum Beispiel "+protIdeas(gap,D.goalK?D.goalK-td.k:0)+"."]);
+    const muscle=D.goal==="lean"||D.goal==="gain"||(D.coach.plan&&D.coach.plan.focus==="muscle");
+    if(gap>15)todo.push(["🥚","Noch "+gap+" g Eiweiß (Ziel "+D.protT+" g)",(muscle&&D.kg?"Für Muskelaufbau brauchst du ca. 2 g Eiweiß pro kg Körpergewicht, bei dir also "+D.protT+" g am Tag. ":"")+"Zum Beispiel "+protIdeas(gap,D.goalK?D.goalK-td.k:0)+"."]);
     else todo.push(["💪","Eiweißziel erreicht","Deine Muskeln sagen danke."]);
   }
   const HT=window.TrackHealth?TrackHealth.today():{},sickNow=HT.state==="sick"||HT.state==="coming";
@@ -385,7 +388,7 @@ function render(){
     else if(dev<-0.15)adv.push("Du isst im Schnitt "+int(D.goalK-avgK)+" kcal unter deinem Ziel. Zu wenig essen bremst Training und Stimmung. Oder fehlen Einträge?");
     else adv.push("Deine Kalorien passen im Schnitt sehr gut zum Ziel.");
   }
-  if(D.protT&&avgP&&avgP<D.protT*0.8)adv.push("Eiweiß ist dein größter Hebel: Ø "+int(avgP)+" g, Ziel "+D.protT+" g. Plane zu jeder Mahlzeit eine Eiweißquelle ein.");
+  if(D.protT&&avgP&&avgP<D.protT*0.8)adv.push("Eiweiß ist dein größter Hebel: Ø "+int(avgP)+" g, Ziel "+D.protT+" g"+((D.goal==="lean"||D.goal==="gain"||(D.coach.plan&&D.coach.plan.focus==="muscle"))?" (2 g pro kg Körpergewicht für Muskelaufbau)":"")+". Plane zu jeder Mahlzeit 30–40 g Eiweiß ein.");
   adv.push(trendAdvice(D,T,avgK));
   if(window.TrackHabits){const S=TrackHabits.summary(7),S2=(()=>{const a=TrackHabits.summary(14);return{g:a.alcG-S.alcG,c:a.cig-S.cig,s:a.snus-S.snus}})();
     if(S.alcG>=1)adv.push("Alkohol: "+int(S.alcG)+" g in 7 Tagen ("+fmt(S.alcG/10)+" Standardgläser, "+int(S.alcK)+" kcal), an "+S.alcDays+(S.alcDays===1?" Tag. ":" Tagen. ")+(S.alcDays>=4?"Plane mehr alkoholfreie Tage ein, das hilft beim Fettabbau und beim Schlaf.":S2.g>S.alcG?"Weniger als in der Woche davor, gut so!":"Alkohol bremst Fettabbau und Muskelreparatur, weniger ist immer besser."));
@@ -441,7 +444,7 @@ sec.addEventListener("click",e=>{
   if(b.dataset.done){const keys=SPLIT[(C.plan||{}).days]||SPLIT[3];C.log.push({date:today(),s:keys[C.log.length%keys.length]});put("track.coach",C);render();return}
   if(b.dataset.undo){const i=C.log.map(l=>l.date).lastIndexOf(today());if(i>=0)C.log.splice(i,1);put("track.coach",C);render();return}
   if(b.dataset.kg){if(addWeight($("cxKg").value))render();else{$("cxKg").focus();$("cxKg").setCustomValidity("Bitte ein Gewicht in kg eingeben");$("cxKg").reportValidity();$("cxKg").setCustomValidity("")}return}
-  if(b.dataset.mkplan){C.plan={focus:$("cxFocus").value,days:+$("cxDays").value,place:$("cxPlace").value,level:$("cxLevel").value,created:today()};delete C.editing;put("track.coach",C);render();$("cxPlan").scrollIntoView({behavior:"smooth"});return}
+  if(b.dataset.mkplan){C.plan={focus:$("cxFocus").value,days:+$("cxDays").value,place:$("cxPlace").value,level:$("cxLevel").value,created:today()};delete C.editing;put("track.coach",C);const pi=document.getElementById("wgt");if(pi)pi.dispatchEvent(new Event("input"));render();$("cxPlan").scrollIntoView({behavior:"smooth"});return}
   if(b.dataset.editplan){C.editing=true;put("track.coach",C);render();return}
   if(b.dataset.cancelplan){delete C.editing;put("track.coach",C);render();return}
 });
