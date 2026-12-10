@@ -73,6 +73,9 @@ nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px
 nav button{border:0;border-radius:0;background:none;min-height:60px;color:var(--mute);font-size:15px}
 nav button[aria-current=true]{color:var(--tom)}
 [hidden]{display:none!important}
+#qtabs{display:flex;gap:6px;flex-wrap:wrap}#qtabs button{min-height:38px;font-size:15px;border-radius:999px}
+#qtabs button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff}
+.qrow{display:flex;gap:6px}.qrow>button:first-child{flex:1}.res .x{flex:none;justify-content:center;padding:0 14px}
 details{margin-top:12px;font-size:14px;color:var(--mute)}
 </style>
 </head>
@@ -87,6 +90,12 @@ details{margin-top:12px;font-size:14px;color:var(--mute)}
     <div class="nm" id="lcdName">Noch kein Lebensmittel gewählt</div>
     <div class="macros"><div>Eiweiß<span id="mP">0 g</span></div><div>Kohlenhydrate<span id="mC">0 g</span></div><div>Fett<span id="mF">0 g</span></div></div>
   </div></div>
+
+  <div class="card">
+    <h2>Schnell eintragen</h2>
+    <div id="qtabs"><button data-t="recent" aria-pressed="true">Zuletzt</button><button data-t="fav" aria-pressed="false">Favoriten</button><button data-t="rec" aria-pressed="false">Rezepte</button></div>
+    <div class="res" id="quick"></div>
+  </div>
 
   <div class="card">
     <h2>1. Lebensmittel finden</h2>
@@ -114,7 +123,20 @@ details{margin-top:12px;font-size:14px;color:var(--mute)}
       <div><label for="fM">Mahlzeit</label><select id="fM"><option>Frühstück</option><option>Mittagessen</option><option>Abendessen</option><option>Snack</option></select></div>
     </div>
     <p class="hint">Datum und Uhrzeit änderst du, um etwas nachzutragen.</p>
-    <div class="btns"><button class="pri" id="save">Ins Tagebuch</button><button id="cancel" hidden>Abbrechen</button><button id="del" hidden>Löschen</button></div>
+    <div class="btns"><button class="pri" id="save">Ins Tagebuch</button><button id="cancel" hidden>Abbrechen</button><button id="del" hidden>Löschen</button><button id="favBtn">☆ Favorit</button><button id="toRecipe">+ Zu Rezept</button></div>
+  </div>
+
+  <div class="card" id="recipe" hidden>
+    <h2>Rezept bauen</h2>
+    <p class="hint" style="margin-top:0">Such die nächste Zutat, gib das Gewicht ein und tippe wieder auf „+ Zu Rezept“.</p>
+    <div class="res" id="rList"></div>
+    <div class="total"><span id="rSum">0 g</span><b id="rK">0 kcal</b></div>
+    <div class="row">
+      <div><label for="rName">Name des Rezepts</label><input id="rName" placeholder="z. B. Mein Müsli"></div>
+      <div><label for="rTotal">Fertiges Gewicht g (optional)</label><input id="rTotal" type="number" inputmode="decimal" placeholder="nach dem Kochen"></div>
+      <div><label for="rPortion">Eine Portion g (optional)</label><input id="rPortion" type="number" inputmode="decimal"></div>
+    </div>
+    <div class="btns"><button class="pri" id="rSave">Rezept speichern</button><button id="rDrop">Verwerfen</button></div>
   </div>
   <p class="hint">Produktdaten: <a href="https://world.openfoodfacts.org" style="color:inherit">Open Food Facts</a> (freie Datenbank, ODbL). Fast-Food-Werte sind ca.-Angaben.</p>
 </section>
@@ -232,12 +254,12 @@ function calc(){
   $("mP").textContent=fmt(num($("fP").value)*f)+" g";$("mC").textContent=fmt(num($("fC").value)*f)+" g";$("mF").textContent=fmt(num($("fF").value)*f)+" g";
 }
 function fill(o){
-  $("fName").value=o.name||"";["K","P","C","F"].forEach(k=>$("f"+k).value=o[k.toLowerCase()]!=null&&o[k.toLowerCase()]!==""?r1(o[k.toLowerCase()]):"");
+  $("fName").value=o.name||"";[["K","kcal"],["P","p"],["C","c"],["F","f"]].forEach(([k,key])=>$("f"+k).value=o[key]!=null&&o[key]!==""?r1(o[key]):"");
   if(o.grams)$("fG").value=r1(o.grams);
   source=o.src||"manuell";
   const ps=[];if(o.portion)ps.push(["1 Portion",o.portion]);if(o.serving&&o.serving!==o.portion)ps.push(["1 Portion",o.serving]);if(o.pack)ps.push(["Ganze Packung",o.pack]);
   $("portions").innerHTML=ps.map(p=>`<button data-g="${esc(p[1])}">${esc(p[0])} (${esc(fmt(p[1]))} g)</button>`).join("");
-  calc();
+  calc();favState();
 }
 $("portions").onclick=e=>{const b=e.target.closest("button");if(b){$("fG").value=b.dataset.g;calc()}};
 ["fG","fK","fP","fC","fF","fName"].forEach(id=>$(id).addEventListener("input",calc));
@@ -391,7 +413,58 @@ function need(){
 PF.forEach(k=>$(k).addEventListener("input",need));$("goals").addEventListener("change",need);
 $("useGoal").onclick=()=>{if(!target)return;store.set("track.goal",target);$("useGoal").textContent="Übernommen ✓";setTimeout(()=>$("useGoal").textContent="Als Tagesziel übernehmen",1500)};
 
-$("day").value=today();resetForm();need();
+/* ---------- Schnell eintragen: Zuletzt, Favoriten, Rezepte ---------- */
+let favs=store.get("track.favs",[]),recipes=store.get("track.recipes",[]),draft=store.get("track.recipeDraft",[]),qtab="recent",qlist=[];
+function favState(){const n=$("fName").value.trim().toLowerCase();$("favBtn").textContent=n&&favs.some(f=>f.name.toLowerCase()===n)?"★ Favorit":"☆ Favorit"}
+function recents(){const seen=new Set();return entries.slice().sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)).filter(e=>{const k=String(e.name).toLowerCase();if(seen.has(k))return false;seen.add(k);return true}).slice(0,12)
+  .map(e=>({name:e.name,kcal:e.kcal100,p:e.p100,c:e.c100,f:e.f100,grams:e.grams,src:e.source}))}
+function renderQuick(){
+  document.querySelectorAll("#qtabs button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t===qtab));
+  qlist=qtab==="recent"?recents():qtab==="fav"?favs:recipes.map(r=>({name:r.name,kcal:r.kcal,p:r.p,c:r.c,f:r.f,grams:r.portion||r.total,portion:r.portion||null,pack:r.total,src:"Rezept",rid:r.id}));
+  const empty={recent:"Hier erscheint, was du schon eingetragen hast.",fav:"Noch keine Favoriten. Tippe beim Eintragen auf „☆ Favorit“.",rec:"Noch keine Rezepte. Füge Zutaten mit „+ Zu Rezept“ hinzu."}[qtab];
+  $("quick").innerHTML=qlist.length?qlist.map((x,i)=>`<div class="qrow"><button data-i="${i}"><span>${esc(x.name)}</span><span>${esc(fmt(x.grams||100))} g · ${esc(int(num(x.kcal)*(x.grams||100)/100))} kcal</span></button>${qtab!=="recent"?`<button class="x" data-x="${i}" aria-label="Entfernen">×</button>`:""}</div>`).join(""):`<p class="hint" style="margin:4px 0 0">${empty}</p>`;
+}
+$("qtabs").onclick=e=>{const b=e.target.closest("button");if(b){qtab=b.dataset.t;renderQuick()}};
+$("quick").onclick=e=>{
+  const x=e.target.closest("[data-x]");
+  if(x){const i=+x.dataset.x;if(qtab==="fav"){favs.splice(i,1);store.set("track.favs",favs)}else{recipes=recipes.filter(r=>r.id!==qlist[i].rid);store.set("track.recipes",recipes)}renderQuick();favState();return}
+  const b=e.target.closest("[data-i]");if(!b)return;const o=qlist[+b.dataset.i];
+  if(editId)resetForm();fill(o);if(o.grams){$("fG").value=r1(o.grams);calc()}
+  msg("Übernommen. Gewicht prüfen und „Ins Tagebuch“ tippen.");$("form").scrollIntoView({behavior:"smooth"});
+};
+$("fName").addEventListener("input",favState);
+$("favBtn").onclick=()=>{
+  const n=$("fName").value.trim();if(!n){msg("Erst ein Lebensmittel wählen.",true);return}
+  const i=favs.findIndex(f=>f.name.toLowerCase()===n.toLowerCase());
+  if(i>=0){favs.splice(i,1);msg("Aus den Favoriten entfernt.")}
+  else{favs.unshift({name:n,kcal:num($("fK").value),p:num($("fP").value),c:num($("fC").value),f:num($("fF").value),grams:num($("fG").value)||100,src:"Favorit"});msg("Als Favorit gespeichert.")}
+  store.set("track.favs",favs);favState();renderQuick();
+};
+function renderDraft(){
+  store.set("track.recipeDraft",draft);$("recipe").hidden=!draft.length;
+  const g=draft.reduce((s,x)=>s+x.grams,0),k=draft.reduce((s,x)=>s+x.kcal100*x.grams/100,0);
+  $("rList").innerHTML=draft.map((x,i)=>`<div class="qrow"><button disabled style="opacity:1;cursor:default"><span>${esc(x.name)}</span><span>${esc(fmt(x.grams))} g · ${esc(int(x.kcal100*x.grams/100))} kcal</span></button><button class="x" data-x="${i}" aria-label="Zutat entfernen">×</button></div>`).join("");
+  $("rSum").textContent=draft.length+" Zutaten · "+fmt(g)+" g";$("rK").textContent=int(k)+" kcal";
+}
+$("rList").onclick=e=>{const x=e.target.closest("[data-x]");if(x){draft.splice(+x.dataset.x,1);renderDraft()}};
+$("toRecipe").onclick=()=>{
+  const n=$("fName").value.trim(),g=num($("fG").value);
+  if(!n||!g){msg("Erst Lebensmittel und Gewicht eingeben.",true);return}
+  draft.push({name:n,grams:g,kcal100:num($("fK").value),p100:num($("fP").value),c100:num($("fC").value),f100:num($("fF").value)});
+  renderDraft();resetForm();msg(n+" zum Rezept hinzugefügt.");$("q").value="";showRes([]);
+};
+$("rDrop").onclick=()=>{draft=[];renderDraft();msg("Rezept verworfen.")};
+$("rSave").onclick=()=>{
+  const name=$("rName").value.trim();if(!name){$("rName").focus();return}
+  const raw=draft.reduce((s,x)=>s+x.grams,0),total=num($("rTotal").value)||raw,portion=num($("rPortion").value)||null;
+  const sum=k=>draft.reduce((s,x)=>s+x[k]*x.grams/100,0)/total*100;
+  const r={id:"r"+Date.now().toString(36),name,kcal:sum("kcal100"),p:sum("p100"),c:sum("c100"),f:sum("f100"),total,portion,items:draft.slice()};
+  recipes.unshift(r);store.set("track.recipes",recipes);draft=[];renderDraft();["rName","rTotal","rPortion"].forEach(id=>$(id).value="");
+  qtab="rec";renderQuick();fill({...r,grams:portion||total,portion,pack:total,src:"Rezept"});msg("Rezept gespeichert. Du kannst es jetzt eintragen.");
+};
+$("save").addEventListener("click",()=>setTimeout(renderQuick));
+
+$("day").value=today();resetForm();need();renderQuick();renderDraft();
 }
 </script>
 <script src="body.js"></script>
