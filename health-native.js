@@ -16,6 +16,8 @@ const pad = n => String(n).padStart(2, "0");
 const ds = d => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const int = n => Math.round(n).toLocaleString("de-DE"), fmt1 = n => (Math.round(n * 10) / 10).toLocaleString("de-DE");
+// iCloud-Link des fertigen Kurzbefehls „Nuvio“ (in Kurzbefehle: Teilen → iCloud-Link kopieren). Leer = nur Anleitung zum Selbstbauen.
+const SHORTCUT_URL = window.NUVIO_SHORTCUT_URL || "";
 const Cap = window.Capacitor;
 const NATIVE = !!(Cap && Cap.isNativePlatform && Cap.isNativePlatform() && Cap.Plugins && Cap.Plugins.Health);
 let lastMsg = "";
@@ -76,18 +78,34 @@ function render() {
       ${cell("Schritte", a.steps ? int(a.steps) : "")}${cell("Verbrannt", a.active ? int(a.active) + " kcal" : "")}
       ${cell("Training", a.exMin ? a.exMin + " min" : "")}${cell("Puls Ø / Ruhe", h ? (h.avg || "–") + " / " + (h.rest || "–") : "")}</div>` :
       `<p class="hint" style="margin:0">Hol dir Schritte, Kalorien, Training und Puls deiner Apple Watch mit einem kostenlosen Kurzbefehl.</p>`}
-    ${NATIVE ? "" : `<div class="btns" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="pri" data-hk="paste">Aus Kurzbefehl einfügen</button><button data-hk="help">Anleitung</button></div>`}
+    ${NATIVE ? "" : `<div class="btns" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="pri" data-hk="paste">Aus Kurzbefehl einfügen</button>${SHORTCUT_URL && !get("track.hkInstalled", false) ? `<a class="btnlike" style="border:1px solid var(--line);text-decoration:none;color:var(--ink)" data-hk="install" href="${esc(SHORTCUT_URL)}" target="_blank" rel="noopener">Kurzbefehl installieren</a>` : ""}<button data-hk="help">Anleitung</button></div>`}
     ${lastMsg ? `<p class="hint" style="margin:8px 0 0">${esc(lastMsg)}</p>` : ""}`;
   return true;
 }
 function onClick(e) {
   const b = e.target.closest("[data-hk]"); if (!b) return;
-  if (b.dataset.hk === "paste") paste();
+  if (b.dataset.hk === "paste") paste().then(ok => { if (ok) set("track.hkInstalled", true); });
+  if (b.dataset.hk === "install") set("track.hkInstalled", true);
   if (b.dataset.hk === "help") { window.TrackApp && TrackApp.view("need"); setTimeout(() => { const g = document.getElementById("hkGuide"); if (g) { g.open = true; g.closest("details:not(#hkGuide)") && (g.closest("details:not(#hkGuide)").open = true); g.scrollIntoView({ behavior: "smooth", block: "start" }); } }, 50); }
 }
 addEventListener("track:activity", () => setTimeout(render, 0));
 addEventListener("track:view", e => { if (e.detail === "home") setTimeout(render, 0); });
 if (!render()) { const mo = new MutationObserver(() => { if (document.querySelector("#v-home .htiles")) { mo.disconnect(); render(); } }); mo.observe(document.body, { childList: true, subtree: true }); }
+
+/* Anleitung (Mein Bedarf): mit iCloud-Link zuerst „Installieren“ zeigen, Selbstbau-Anleitung einklappen */
+function guide() {
+  const g = document.getElementById("hkGuide"); if (!g || !SHORTCUT_URL || g.dataset.done) return;
+  g.dataset.done = 1;
+  const ol = g.querySelector("ol"); if (!ol) return;
+  const box = document.createElement("div");
+  box.innerHTML = `<p><b>Am einfachsten:</b> Fertigen Kurzbefehl mit einem Tipp übernehmen. Er liest nur deine eigenen Daten aus Apple Health.</p>
+    <ol><li>Auf <b>„Kurzbefehl installieren“</b> tippen → in Kurzbefehle <b>„Kurzbefehl hinzufügen“</b>.</li>
+    <li>Einmal ausführen und Apple Health den Zugriff <b>erlauben</b>.</li></ol>
+    <div class="btns"><a class="btnlike pri" style="text-decoration:none" href="${esc(SHORTCUT_URL)}" target="_blank" rel="noopener">Kurzbefehl installieren</a></div>`;
+  ol.before(box);
+  const det = document.createElement("details"); det.innerHTML = "<summary>Lieber selbst bauen</summary>"; ol.before(det); det.appendChild(ol);
+}
+guide(); addEventListener("track:view", e => { if (e.detail === "need") guide(); });
 
 /* Knopf in der Anleitung (Mein Bedarf) */
 document.addEventListener("click", e => { if (e.target.closest("#hkPaste")) { paste().then(ok => { const m = document.getElementById("hkMsg"); if (m) m.textContent = lastMsg; }); } });

@@ -11,8 +11,8 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.json">
 <link href="fonts/fonts.css" rel="stylesheet">
-<script src="cloud-config.js?v=1211k"></script>
-<script src="cloud.js?v=1211k"></script>
+<script src="cloud-config.js?v=1211l"></script>
+<script src="cloud.js?v=1211l"></script>
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#f7f4f1,#16141a);--card:light-dark(#ffffff,#211e25);--ink:light-dark(#1f1b22,#eeeaec);
@@ -373,10 +373,10 @@ details{margin-top:12px;font-size:14px;color:var(--mute)}
   <button data-v="need">Mein Bedarf</button>
 </nav>
 
-<script src="vendor/zxing-library.min.js?v=1211k"></script>
-<script src="fastfood.js?v=1211k"></script>
-<script src="meals.js?v=1211k"></script>
-<script src="foods.js?v=1211k"></script>
+<script src="vendor/zxing-library.min.js?v=1211l"></script>
+<script src="fastfood.js?v=1211l"></script>
+<script src="meals.js?v=1211l"></script>
+<script src="foods.js?v=1211l"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -924,22 +924,22 @@ $("strip").onclick=e=>{
 $("undoBtn").onclick=()=>{if(!lastAdd)return;entries=entries.filter(x=>x.id!==lastAdd);save();render();renderQuick();renderStrip();lastAdd=null;$("undo").hidden=true};
 window.addEventListener("track:view",e=>{if(e.detail==="diary")renderStrip()});
 
-$("day").value=today();resetForm();need();healthHash();renderQuick();setDish(dish,true);renderStrip();$("ver").textContent="Version 11.12.2026 e";
+$("day").value=today();resetForm();need();healthHash();renderQuick();setDish(dish,true);renderStrip();$("ver").textContent="Version 11.12.2026 f";
 }
 </script>
-<script src="body.js?v=1211k"></script>
-<script src="habits.js?v=1211k"></script>
-<script src="coach.js?v=1211k"></script>
-<script src="mood.js?v=1211k"></script>
-<script src="health.js?v=1211k"></script>
-<script src="sports.js?v=1211k"></script>
-<script src="workout.js?v=1211k"></script>
-<script src="askclaude.js?v=1211k"></script>
-<script src="extras.js?v=1211k"></script>
-<script src="game.js?v=1211k"></script>
-<script src="health-native.js?v=1211k"></script>
-<script src="home.js?v=1211k"></script>
-<script src="bewegung.js?v=1211k"></script>
-<script src="nav.js?v=1211k"></script>
+<script src="body.js?v=1211l"></script>
+<script src="habits.js?v=1211l"></script>
+<script src="coach.js?v=1211l"></script>
+<script src="mood.js?v=1211l"></script>
+<script src="health.js?v=1211l"></script>
+<script src="sports.js?v=1211l"></script>
+<script src="workout.js?v=1211l"></script>
+<script src="askclaude.js?v=1211l"></script>
+<script src="extras.js?v=1211l"></script>
+<script src="game.js?v=1211l"></script>
+<script src="health-native.js?v=1211l"></script>
+<script src="home.js?v=1211l"></script>
+<script src="bewegung.js?v=1211l"></script>
+<script src="nav.js?v=1211l"></script>
 </body>
 </html>
