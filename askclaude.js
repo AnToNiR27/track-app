@@ -18,6 +18,8 @@ function summary(){
   const B=get("track.body",[]).slice().sort((a,b)=>String(a.date).localeCompare(String(b.date)));
   if(B.length){const f=B[0],l=B[B.length-1];L.push("Gewichtsverlauf: "+f.date+" "+f.kg+" kg → "+l.date+" "+l.kg+" kg"+(l.waist?", Bauchumfang "+l.waist+" cm":"")+".")}
   try{if(window.TrackHabits&&window.TrackHabits.summary){const h=window.TrackHabits.summary(7);const s=typeof h==="string"?h:JSON.stringify(h);if(s&&s.length<600)L.push("Gewohnheiten (7 Tage): "+s)}}catch(e){}
+  try{if(window.TrackToilet){const w=window.TrackToilet.summary(7);if(w.logged)L.push("Toilette (7 Tage): Ø "+w.peeAvg.toFixed(1)+"× klein, "+w.pooAvg.toFixed(1)+"× groß pro Tag"+(w.typed?", Stuhl Ø Bristol-Typ "+w.bsAvg.toFixed(1):"")+".")}}catch(e){}
+  try{if(window.TrackCrave){const r=window.TrackCrave.analyze();if(r.enough&&r.windows.length)L.push("Heißhunger meist: "+r.windows.map(w=>w.label+" ab "+w.start).join(", ")+(r.factors.length?"; häufiger "+r.factors.map(f=>f.txt).join(", "):"")+".")}}catch(e){}
   return L.join("\n");
 }
 function mount(){
