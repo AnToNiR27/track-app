@@ -1,4 +1,4 @@
-// Track App – Personal Coach
+// Nuvio – Personal Coach
 // Läuft komplett auf dem Handy, ohne Server und ohne bezahlte Dienste.
 // Liest: track.entries (Tagebuch), track.goal (kcal-Ziel), track.profile (Mein Bedarf), track.body (Körperdaten).
 // Schreibt: track.coach (Trainingsplan + erledigte Trainings).
@@ -19,7 +19,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const get=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}};
 const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 
-const PROT={hold:1.4,lose:1.6,cut:2.0,lean:1.8,gain:1.6};
+const PROT={hold:1.4,lose:1.6,cut:2.0,lean:2.0,gain:1.8};
 const GOALNAME={hold:"Gewicht halten",lose:"Abnehmen",cut:"Fett verlieren, Muskeln halten",lean:"Muskelaufbau",gain:"Zunehmen"};
 
 /* ---------- Daten lesen ---------- */
@@ -38,7 +38,9 @@ function data(){
   let refKg=kg;
   if(kg&&bf>0&&bf<60)refKg=Math.min(kg,kg*(1-bf/100)/0.85);
   else if(kg&&hm>1&&kg/(hm*hm)>27)refKg=25*hm*hm;
-  const protT=refKg?Math.round(refKg*(PROT[goal]||1.4)):0;
+  // Eiweißziel aus „Mein Bedarf“ (bei Muskelaufbau 2 g pro kg Körpergewicht), sonst eigene Schätzung
+  const pg=num(get("track.protGoal",0));
+  const protT=pg||(refKg?Math.round(refKg*(PROT[goal]||1.4)):0);
   const byDay={};
   entries.forEach(e=>{if(!e||!e.date)return;const d=byDay[e.date]||(byDay[e.date]={k:0,p:0,n:0});d.k+=num(e.kcal);d.p+=num(e.p100)*num(e.grams)/100;d.n++});
   return{entries,profile,goalK,body,coach,goal,kg,protT,byDay,hasProfile:!!(profile&&num(profile.wgt)&&num(profile.hgt)&&num(profile.age))};
@@ -108,6 +110,88 @@ function trendAdvice0(D,T,avgK){
   }
   if(Math.abs(w)<=0.25)return s+": Stabil, genau richtig für dein Ziel.";
   return s+(w>0?": Du nimmst leicht zu. Achte auf Snacks und Getränke.":": Du nimmst leicht ab. Iss etwas mehr, wenn das nicht gewollt ist.");
+}
+
+
+/* ---------- Stimmt die Rechnung? Ziel an den echten Verbrauch anpassen ---------- */
+// Echter Verbrauch = Ø gegessene kcal − (Gewichtstrend kg/Tag × 7.700 kcal). Einzelne Tage zählen nicht, nur der Trend.
+function adapt(D){
+  const P=D.profile||{},t=today(),C=D.coach,goal=D.goal;
+  if(!D.hasProfile||!D.goalK)return null;
+  const w=D.kg||num(P.wgt),h=num(P.hgt),a=num(P.age),bf=num(P.bf),pal=num(P.pal)||1.375;
+  const bmr=bf>0&&bf<60?370+21.6*w*(1-bf/100):10*w+6.25*h-5*a+(P.sex==="w"?-161:5),model=bmr*pal;
+  const last=C.adjust&&C.adjust.date,since=last?daysBetween(last,t):999;
+  const from=shift(t,-27),start=last&&since<28?last:from;
+  const W=D.body.filter(b=>b.date>=start&&b.date<=t);
+  const span=W.length>=2?daysBetween(W[0].date,W[W.length-1].date):0;
+  const minDays=10;
+  if(W.length<3||span<minDays-2){
+    const day=W.length?daysBetween(W[0].date,t)+1:0;
+    return{wait:true,day,minDays,weights:W.length,since:last?since:null};
+  }
+  const xs=W.map(b=>daysBetween(W[0].date,b.date)),ys=W.map(b=>b.kg),mx=xs.reduce((p,c)=>p+c)/xs.length,my=ys.reduce((p,c)=>p+c)/ys.length;
+  let sxy=0,sxx=0;xs.forEach((x,i)=>{sxy+=(x-mx)*(ys[i]-my);sxx+=(x-mx)**2});
+  const perDay=sxx?sxy/sxx:0;
+  const days=[];for(let d=W[0].date;d<=W[W.length-1].date;d=shift(d,1))days.push(d);
+  const logged=days.filter(d=>D.byDay[d]&&D.byDay[d].n&&D.byDay[d].k>600);
+  const cover=logged.length/days.length;
+  if(cover<0.7)return{cover,logged:logged.length,days:days.length};
+  const avgK=logged.reduce((s2,d)=>s2+D.byDay[d].k,0)/logged.length;
+  const real=avgK-perDay*7700;
+  const delta=D.goalK-model;               // geplanter Überschuss/Defizit
+  const min=P.sex==="w"?1200:1500;
+  let sug=Math.round((real+delta)/10)*10;
+  sug=Math.max(min,Math.min(D.goalK+300,Math.max(D.goalK-300,sug)));
+  const expWeek=delta*7/7700,realWeek=perDay*7;
+  return{real,model,avgK,perWeek:realWeek,expWeek,sug,diff:sug-D.goalK,cover,span,since:last?since:null};
+}
+const ASKQ="Ich halte mich seit 10 Tagen an mein Kalorienziel, sehe aber keinen Erfolg auf der Waage. Was soll ich ändern?";
+const ASKBOX=`<div class="warn" style="background:rgba(31,77,58,.10);margin-top:12px">Kein Erfolg nach 10 Tagen? Dann frag den Coach um Rat.<div class="btns" style="margin-top:8px"><button data-askcoach="1">Coach um Rat fragen</button></div></div>`;
+function askCoach(){
+  go("coach");
+  setTimeout(()=>{const q=document.getElementById("askq"),c=document.getElementById("askc");if(q){q.value=ASKQ;q.dispatchEvent(new Event("input"))}(c||document.getElementById("cxAdapt")).scrollIntoView({behavior:"smooth"})},80);
+}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-askcoach]");if(b){e.preventDefault();askCoach()}});
+function needHint(){
+  const need=document.getElementById("v-need");if(!need||document.getElementById("cxNeedHint"))return;
+  const out=need.querySelector(".out");const d=document.createElement("div");d.id="cxNeedHint";d.className="card";
+  d.innerHTML=`<p style="margin:0">Dein Kalorienziel ist eine Schätzung. Der Coach vergleicht es mit deinem echten Gewichtsverlauf und passt es spätestens nach 10 Tagen an.</p>`+ASKBOX;
+  if(out&&out.nextSibling)need.insertBefore(d,out.nextSibling);else need.appendChild(d);
+}
+needHint();window.addEventListener("track:view",e=>{if(e.detail==="need")needHint()});
+function adaptHtml(D){
+  const h0=adaptHtml0(D);return h0?h0+ASKBOX:"";
+}
+function adaptHtml0(D){
+  const A=adapt(D);if(!A)return"";
+  const lose=D.goal==="lose"||D.goal==="cut",gain=D.goal==="lean"||D.goal==="gain";
+  let h=`<h2>Stimmt die Rechnung?</h2>`;
+  if(A.wait){
+    h+=`<p style="margin:0">${A.weights?`Tag ${Math.min(A.day,A.minDays)} von ${A.minDays}. `:""}${lose?"Wenn die Waage in den ersten Tagen nicht sinkt, ist das völlig normal.":gain?"Wenn die Waage in den ersten Tagen nicht steigt, ist das völlig normal.":"Dein Gewicht schwankt von Tag zu Tag, das ist normal."} Wasser, Salz, Kohlenhydrate, Verdauung und Training lassen das Gewicht täglich um 1–2 kg schwanken. Das überdeckt am Anfang den echten Fortschritt.</p>
+    <p class="hint">${A.since!=null&&A.since<10?"Dein Ziel wurde vor "+A.since+" Tagen angepasst. ":""}Wiege dich jeden Morgen und trag dein Essen ein. Spätestens nach ${A.minDays} Tagen rechne ich mit deinen echten Werten nach und schlage dir ein angepasstes Kalorienziel vor, falls die Rechnung nicht stimmt.${A.weights<3?" Bisher "+A.weights+" Messung"+(A.weights===1?"":"en")+".":""}</p>`;
+    return h;
+  }
+  if(A.cover!=null&&A.real==null){
+    return h+`<p style="margin:0">Ich kann noch nicht sicher nachrechnen: Nur an ${A.logged} von ${A.days} Tagen ist dein Essen vollständig eingetragen. Trag mindestens 5 von 7 Tagen komplett ein, auch Getränke und Snacks, dann sehe ich, ob dein Kalorienziel passt.</p>`;
+  }
+  const s=v=>(v>0?"+":"")+fmt(v)+" kg";
+  h+=`<div class="row" style="margin-top:0">
+    <div><label>Erwartet pro Woche</label><b class="big" style="font-size:22px">${s(A.expWeek)}</b></div>
+    <div><label>Tatsächlich pro Woche</label><b class="big" style="font-size:22px">${s(A.perWeek)}</b></div>
+    <div><label>Dein echter Verbrauch</label><b class="big" style="font-size:22px">${int(A.real)} kcal</b></div></div>`;
+  if(Math.abs(A.diff)<100){
+    h+=`<p>✅ Die Rechnung stimmt. Du isst im Schnitt ${int(A.avgK)} kcal und dein Gewicht verändert sich wie geplant. Dein Ziel von ${int(D.goalK)} kcal passt, weiter so!</p>`;
+  }else{
+    const why=A.real<A.model?"Dein Körper verbraucht etwa "+int(A.model-A.real)+" kcal weniger als die Formel geschätzt hat. Das ist normal, Formeln liegen bei vielen Menschen 10 % daneben.":"Dein Körper verbraucht etwa "+int(A.real-A.model)+" kcal mehr als die Formel geschätzt hat.";
+    const over=A.avgK-D.goalK;
+    const note=over>150?" Außerdem isst du im Schnitt "+int(over)+" kcal mehr als dein Ziel. Trag wirklich alles ein und versuch, dein Ziel zu treffen.":over<-150?" Du isst im Schnitt "+int(-over)+" kcal weniger als dein Ziel. Falls Einträge fehlen, trag sie nach, sonst stimmt die Rechnung nicht.":"";
+    const what=A.diff<0?(lose?"Damit du wie geplant abnimmst, schlage ich vor:":"Damit du nicht ungewollt zunimmst, schlage ich vor:"):(gain?"Damit du wie geplant zunimmst, schlage ich vor:":lose?"Du nimmst schneller ab als geplant. Damit du keine Muskeln verlierst, darfst du mehr essen:":"Du darfst etwas mehr essen:");
+    h+=`<p>${esc(why+note)} ${esc(what)}</p>
+    <div class="out" style="margin:10px 0"><div style="opacity:.85">Neues Kalorienziel</div><div class="big" style="font-size:36px">${int(A.sug)} kcal</div><div style="opacity:.85;font-size:14px">bisher ${int(D.goalK)} kcal (${A.diff>0?"+":""}${int(A.diff)})</div></div>
+    <div class="btns"><button class="pri" data-adapt="${A.sug}">Neues Ziel übernehmen</button></div>
+    <p class="hint">Ich passe höchstens 300 kcal auf einmal an und prüfe nach weiteren 10 Tagen wieder. Berechnet aus ${A.span} Tagen Gewichtstrend und deinem Tagebuch. Unter ${D.profile&&D.profile.sex==="w"?"1.200":"1.500"} kcal gehe ich nicht.</p>`;
+  }
+  return h;
 }
 
 /* ---------- Eiweiß-Vorschläge ---------- */
@@ -232,7 +316,7 @@ const css=document.createElement("style");
 css.textContent=`
 .cx-score{display:flex;align-items:center;gap:16px}
 .cx-ring{--p:0;flex:none;width:96px;height:96px;border-radius:50%;background:conic-gradient(#fff calc(var(--p)*1%),rgba(255,255,255,.2) 0);display:grid;place-items:center}
-.cx-ring span{width:76px;height:76px;border-radius:50%;background:var(--green);display:grid;place-items:center;font:700 28px 'Source Serif 4',Georgia,system-ui,sans-serif}
+.cx-ring span{width:76px;height:76px;border-radius:50%;background:var(--green);display:grid;place-items:center;font:700 28px Inter,system-ui,sans-serif}
 .cx-todo{list-style:none;margin:0;padding:0}
 .cx-todo li{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--line);align-items:flex-start}
 .cx-todo li:first-child{border-top:0;padding-top:0}
@@ -264,6 +348,7 @@ sec.innerHTML=`
 <div class="out" id="cxScoreCard"></div>
 <div class="card"><h2>Heute zu tun</h2><ul class="cx-todo" id="cxTodo"></ul></div>
 <div class="card" id="cxWeek"></div>
+<div class="card" id="cxAdapt"></div>
 <div class="card" id="cxPlan"></div>
 <div class="card"><h2>Tipp des Tages</h2><p id="cxTip" style="margin:0"></p></div>
 <p class="hint">Der Coach gibt allgemeine Hinweise und ersetzt keine ärztliche Beratung. Bei Vorerkrankungen oder Schmerzen bitte vorher ärztlich abklären.</p>`;
@@ -284,6 +369,7 @@ window.addEventListener("track:view",e=>{if(e.detail==="coach"){sec.hidden=false
 window.addEventListener("track:body",()=>{if(!sec.hidden)render()});
 window.addEventListener("track:habits",()=>{if(!sec.hidden)render()});
 window.addEventListener("track:mood",()=>{if(!sec.hidden)render()});
+window.addEventListener("track:health",()=>{if(!sec.hidden)render()});
 window.addEventListener("storage",()=>{if(!sec.hidden)render()});
 
 function bodyTab(){const b=[...document.querySelectorAll("nav button")].find(x=>/body|körper|koerper/i.test(x.dataset.v||""));return b&&b.dataset.v}
@@ -302,7 +388,7 @@ function render(){
   const delta=W.score-Wprev.score,hasPrev=Wprev.logged>0;
   $("cxScoreCard").innerHTML=`
     <div class="cx-score"><div class="cx-ring" style="--p:${W.score}"><span>${W.score}</span></div>
-    <div><div style="opacity:.85;font-size:14px">Deine Woche (letzte 7 Tage)</div><div style="font:700 20px/1.25 'Source Serif 4',Georgia,system-ui,sans-serif">${esc(verdict(W.score))}</div>
+    <div><div style="opacity:.85;font-size:14px">Deine Woche (letzte 7 Tage)</div><div style="font:700 20px/1.25 Inter,system-ui,sans-serif">${esc(verdict(W.score))}</div>
     ${hasPrev?`<div style="font-size:14px;opacity:.9;margin-top:4px">${delta>0?"▲ "+delta+" Punkte besser":delta<0?"▼ "+(-delta)+" Punkte weniger":"Gleich"} als die Woche davor</div>`:""}</div></div>
     <div class="cx-bars">${W.parts.map(p=>`<div>${esc(p.name)} · ${esc(p.txt)}<div class="meter"><i style="width:${Math.round(p.v*100)}%"></i></div></div>`).join("")}</div>
     ${D.hasProfile?`<div style="font-size:14px;opacity:.85;margin-top:10px">Ziel: ${esc(GOALNAME[D.goal]||"")}${D.goalK?" · "+int(D.goalK)+" kcal":""}${D.protT?" · "+D.protT+" g Eiweiß":""}</div>`:""}`;
@@ -320,10 +406,16 @@ function render(){
   }
   if(D.protT&&td.n){
     const gap=Math.round(D.protT-td.p);
-    if(gap>15)todo.push(["🥚","Noch "+gap+" g Eiweiß","Zum Beispiel "+protIdeas(gap,D.goalK?D.goalK-td.k:0)+"."]);
+    const muscle=D.goal==="lean"||D.goal==="gain"||(D.coach.plan&&D.coach.plan.focus==="muscle");
+    if(gap>15)todo.push(["🥚","Noch "+gap+" g Eiweiß (Ziel "+D.protT+" g)",(muscle&&D.kg?"Für Muskelaufbau brauchst du ca. 2 g Eiweiß pro kg Körpergewicht, bei dir also "+D.protT+" g am Tag. ":"")+"Zum Beispiel "+protIdeas(gap,D.goalK?D.goalK-td.k:0)+"."]);
     else todo.push(["💪","Eiweißziel erreicht","Deine Muskeln sagen danke."]);
   }
-  if(D.coach.plan){
+  const HT=window.TrackHealth?TrackHealth.today():{},sickNow=HT.state==="sick"||HT.state==="coming";
+  if(HT.state==="sick"){const hard=(HT.sym||[]).some(x=>/Fieber|Gliederschmerzen|Husten|Übelkeit|Erbrechen|Durchfall|Bauch/.test(x))||Number(HT.temp)>=38;
+    todo.push(["🤒","Gute Besserung!",hard?"Heute kein Training. Mit Fieber oder Beschwerden im ganzen Körper ist Sport gefährlich fürs Herz. Viel trinken, Tee, schlafen.":"Nur Schnupfen oder Halsweh? Ein lockerer Spaziergang ist okay, hartes Training nicht. Viel trinken und früh schlafen.",`<button data-go="diary">Tipps ansehen</button>`])}
+  else if(HT.state==="coming")todo.push(["🤧","Du wirst vielleicht krank","Heute Training nur ganz locker oder Pause, früh ins Bett, viel trinken (Tee, Wasser), kein Alkohol. Obst und Gemüse essen."]);
+  if(sickNow){}
+  else if(D.coach.plan){
     const doneToday=D.coach.log.some(l=>l.date===t);
     const keys=SPLIT[D.coach.plan.days]||SPLIT[3],next=keys[D.coach.log.length%keys.length];
     const week=D.coach.log.filter(l=>daysBetween(l.date,t)<7).length;
@@ -354,10 +446,17 @@ function render(){
     if(ph&&ph.ph==="pms")todo.push(["🌸","Die Tage vor deiner Periode","Mehr Hunger und 0,5–2 kg mehr auf der Waage (Wasser) sind jetzt normal. Nicht verunsichern lassen. Eine kleine Extra-Portion Eiweiß oder Obst ist okay."]);
     else if(ph&&ph.ph==="men")todo.push(["🌸","Periode, Zyklustag "+ph.day,"Hör auf deinen Körper. Leichtes Training und Spazierengehen können Krämpfe lindern. Eisenreich essen (Fleisch, Hülsenfrüchte, Haferflocken)."]);
   }
+  if(window.TrackHealth){
+    const wg=TrackHealth.waterGoal(t),wh=num((get("track.water",{})||{})[t]);
+    if(hour>=13&&wh<wg*0.6)todo.push(["💧","Noch "+fmt((wg-wh)/1000)+" l trinken","Dein Ziel heute: "+fmt(wg/1000)+" l. Stell dir eine Flasche sichtbar hin.",`<button data-go="diary">Wasser eintragen</button>`]);
+    const BC=TrackHealth.bloodCheck(t);
+    if(BC&&BC.items.length){todo.push(["🩸","Blutwerte-Check heute"+(BC.score!=null?": "+BC.score+" %":""),"Passend zu deinen Blutwerten vom "+new Date(BC.B.date).toLocaleDateString("de-DE")+":",
+      `<ul class="hl-check">${BC.items.map(i=>`<li><i>${i.ok===true?"✅":i.ok===false?"⬜":"☀️"}</i><span>${esc(i.txt)}</span></li>`).join("")}</ul>`])}
+  }
   // Serie
   let streak=0,d=td.n?t:shift(t,-1);while(D.byDay[d]&&D.byDay[d].n){streak++;d=shift(d,-1)}
   if(streak>=3)todo.push(["🔥",streak+" Tage in Folge eingetragen","Super Serie! Gewohnheiten entstehen genau so."]);
-  $("cxTodo").innerHTML=todo.map(x=>`<li><i aria-hidden="true">${x[0]}</i><div><b>${esc(x[1])}</b><p>${esc(x[2])}</p>${x[3]||""}</div></li>`).join("");
+  $("cxTodo").innerHTML=todo.map(x=>`<li><i aria-hidden="true" class="cxi">${CXI(x[0])}</i><div><b>${esc(x[1])}</b><p>${esc(x[2])}</p>${x[3]||""}</div></li>`).join("");
 
   /* Wochenanalyse */
   const logged=W.days.filter(x=>D.byDay[x]&&D.byDay[x].n);
@@ -372,7 +471,7 @@ function render(){
     else if(dev<-0.15)adv.push("Du isst im Schnitt "+int(D.goalK-avgK)+" kcal unter deinem Ziel. Zu wenig essen bremst Training und Stimmung. Oder fehlen Einträge?");
     else adv.push("Deine Kalorien passen im Schnitt sehr gut zum Ziel.");
   }
-  if(D.protT&&avgP&&avgP<D.protT*0.8)adv.push("Eiweiß ist dein größter Hebel: Ø "+int(avgP)+" g, Ziel "+D.protT+" g. Plane zu jeder Mahlzeit eine Eiweißquelle ein.");
+  if(D.protT&&avgP&&avgP<D.protT*0.8)adv.push("Eiweiß ist dein größter Hebel: Ø "+int(avgP)+" g, Ziel "+D.protT+" g"+((D.goal==="lean"||D.goal==="gain"||(D.coach.plan&&D.coach.plan.focus==="muscle"))?" (2 g pro kg Körpergewicht für Muskelaufbau)":"")+". Plane zu jeder Mahlzeit 30–40 g Eiweiß ein.");
   adv.push(trendAdvice(D,T,avgK));
   if(window.TrackHabits){const S=TrackHabits.summary(7),S2=(()=>{const a=TrackHabits.summary(14);return{g:a.alcG-S.alcG,c:a.cig-S.cig,s:a.snus-S.snus}})();
     if(S.alcG>=1)adv.push("Alkohol: "+int(S.alcG)+" g in 7 Tagen ("+fmt(S.alcG/10)+" Standardgläser, "+int(S.alcK)+" kcal), an "+S.alcDays+(S.alcDays===1?" Tag. ":" Tagen. ")+(S.alcDays>=4?"Plane mehr alkoholfreie Tage ein, das hilft beim Fettabbau und beim Schlaf.":S2.g>S.alcG?"Weniger als in der Woche davor, gut so!":"Alkohol bremst Fettabbau und Muskelreparatur, weniger ist immer besser."));
@@ -387,6 +486,8 @@ function render(){
       <div><label>Gewicht pro Woche</label><b class="big" style="font-size:24px">${T?(T.perWeek>0?"+":"")+fmt(T.perWeek)+" kg":"–"}</b></div>
     </div>
     <ul class="cx-list">${adv.map(a=>`<li>${esc(a)}</li>`).join("")}</ul>`;
+
+  $("cxAdapt").innerHTML=adaptHtml(D);$("cxAdapt").hidden=!$("cxAdapt").innerHTML;
 
   /* Trainingsplan */
   const P=D.coach.plan,age=num(D.profile&&D.profile.age);
@@ -422,17 +523,22 @@ sec.addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;
   const C=get("track.coach",{})||{};C.log=C.log||[];
   if(b.dataset.go){go(b.dataset.go);return}
+  if(b.dataset.adapt){const old=num(get("track.goal",0)),nk=num(b.dataset.adapt);put("track.goal",nk);put("track.goalMode","own");C.adjust={date:today(),from:old,to:nk};put("track.coach",C);render();return}
   if(b.dataset.mood){if(window.TrackMood)TrackMood.open();return}
   if(b.dataset.habit){if(window.TrackHabits)TrackHabits.open(b.dataset.habit);return}
   if(b.dataset.scroll){$(b.dataset.scroll).scrollIntoView({behavior:"smooth"});return}
   if(b.dataset.done){const keys=SPLIT[(C.plan||{}).days]||SPLIT[3];C.log.push({date:today(),s:keys[C.log.length%keys.length]});put("track.coach",C);render();return}
   if(b.dataset.undo){const i=C.log.map(l=>l.date).lastIndexOf(today());if(i>=0)C.log.splice(i,1);put("track.coach",C);render();return}
   if(b.dataset.kg){if(addWeight($("cxKg").value))render();else{$("cxKg").focus();$("cxKg").setCustomValidity("Bitte ein Gewicht in kg eingeben");$("cxKg").reportValidity();$("cxKg").setCustomValidity("")}return}
-  if(b.dataset.mkplan){C.plan={focus:$("cxFocus").value,days:+$("cxDays").value,place:$("cxPlace").value,level:$("cxLevel").value,created:today()};delete C.editing;put("track.coach",C);render();$("cxPlan").scrollIntoView({behavior:"smooth"});return}
+  if(b.dataset.mkplan){C.plan={focus:$("cxFocus").value,days:+$("cxDays").value,place:$("cxPlace").value,level:$("cxLevel").value,created:today()};delete C.editing;put("track.coach",C);const pi=document.getElementById("wgt");if(pi)pi.dispatchEvent(new Event("input"));render();$("cxPlan").scrollIntoView({behavior:"smooth"});return}
   if(b.dataset.editplan){C.editing=true;put("track.coach",C);render();return}
   if(b.dataset.cancelplan){delete C.editing;put("track.coach",C);render();return}
 });
 sec.addEventListener("keydown",e=>{if(e.target.id==="cxKg"&&e.key==="Enter"){const b=sec.querySelector("[data-kg]");if(b)b.click()}});
 
+const CXI=(()=>{const P={user:'<circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',target:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/>',note:'<path d="M6 3h11a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8 8h6M8 12h6M8 16h4"/>',bowl:'<path d="M3.5 11h17a8.5 8.5 0 0 1-17 0z"/>',walk:'<circle cx="13" cy="4.5" r="1.8"/><path d="M10 21l2-6 3 3v3M9 12l2-4 4 2 2 3M11 8l-3 2-1 3"/>',check:'<circle cx="12" cy="12" r="8.5"/><path d="M8 12.5l2.7 2.7L16 10"/>',egg:'<path d="M12 3c3.5 0 6.5 6 6.5 10a6.5 6.5 0 0 1-13 0C5.5 9 8.5 3 12 3z"/>',arm:'<path d="M5 19c3-1 9-1 13-3 2-1 2-4 0-5-2-1-4 0-5 1l-2-5c-1-2-3-2-4-1l2 6c-2 0-4 2-4 4v3z"/>',therm:'<path d="M10 4a2 2 0 0 1 4 0v10a4 4 0 1 1-4 0z"/><path d="M12 9v7"/>',trophy:'<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8"/>',sofa:'<path d="M4 12V9a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v3M3 12h18v5H3zM5 17v2M19 17v2"/>',moon:'<path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/>',dumbbell:'<path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/>',scale:'<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8.5 9.5a5 5 0 0 1 7 0l-2.3 2.3"/>',nosmoke:'<path d="M3 3l18 18M3 14h11M17 14h4v3h-1M3 17h14"/>',leaf:'<path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14zM5 19l7-7"/>',heart:'<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>',flower:'<circle cx="12" cy="12" r="2.5"/><path d="M12 9.5V4M12 14.5V20M9.5 12H4M14.5 12H20"/>',drop:'<path d="M12 3.5c3 3.6 6 7 6 10.5a6 6 0 0 1-12 0c0-3.5 3-6.9 6-10.5z"/>',flame:'<path d="M12 21a6 6 0 0 0 6-6c0-3.5-2.5-5.5-3.5-8-1 2-2.5 3-3.5 3 0-2-.5-4-2-6.5C8.5 7 6 9.5 6 15a6 6 0 0 0 6 6z"/>'};
+const M={"👤":"user","🎯":"target","📝":"note","🍽️":"bowl","🚶":"walk","✅":"check","🥚":"egg","💪":"arm","🤒":"therm","🤧":"therm","🏆":"trophy","🛋️":"sofa","😴":"moon","🏋️":"dumbbell","⚖️":"scale","🌙":"moon","🚭":"nosmoke","🌿":"leaf","💭":"heart","🌸":"flower","💧":"drop","🩸":"drop","🔥":"flame"};
+return e=>{const k=M[e];return k?'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+P[k]+'</svg>':e}})();
+document.head.appendChild(Object.assign(document.createElement("style"),{textContent:"#cxTodo i.cxi{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:var(--soft);color:var(--wine);font-style:normal;flex:none}"}));
 window.TrackCoach={render};
 })();

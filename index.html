@@ -2,28 +2,33 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Track App</title>
-<meta name="theme-color" content="#7a1d3a">
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Nuvio</title>
+<meta name="theme-color" content="#6b1530">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Track App">
+<meta name="apple-mobile-web-app-title" content="Nuvio">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.json">
-<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,500;8..60,600;8..60,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="fonts/fonts.css" rel="stylesheet">
+<script src="cloud-config.js?v=1211i"></script>
+<script src="cloud.js?v=1211i"></script>
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#f7f4f1,#16141a);--card:light-dark(#ffffff,#211e25);--ink:light-dark(#1f1b22,#eeeaec);
 --mute:light-dark(#6c6570,#a59ea8);--line:light-dark(#e8e2dc,#36313a);
---green:light-dark(#1f4f9e,#4a7bd0);--tom:light-dark(#7a1d3a,#c24a6c);--wine:light-dark(#7a1d3a,#c24a6c);--blue:light-dark(#1f4f9e,#4a7bd0);
+--green:light-dark(#16306b,#5b80cc);--tom:light-dark(#6b1530,#b8476a);--wine:light-dark(#6b1530,#b8476a);--blue:light-dark(#16306b,#5b80cc);
 --lcd:var(--card);--lcdink:var(--ink);--soft:light-dark(#f3eeea,#2a2630)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+html{overflow-x:hidden;overscroll-behavior:none;touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+input,select,textarea{font-size:max(16px,1em)}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
-h1,h2,.lcd b,.big{font-family:'Source Serif 4',Georgia,system-ui,sans-serif}
+h1,h2,.lcd b,.big{font-family:Inter,system-ui,sans-serif}
 h1{font-size:24px;line-height:1.1;margin:0;font-weight:600;letter-spacing:-.01em}
 h2{font-size:19px;margin:0 0 12px;font-weight:600;letter-spacing:-.005em}
-.top{background:linear-gradient(135deg,#6a1832,#7a1d3a 55%,#5d1630);color:#fff;padding:calc(16px + env(safe-area-inset-top)) max(5vw,16px) 16px;border-bottom:3px solid #1f4f9e}
+.top{background:linear-gradient(135deg,#5a1128,#6b1530 55%,#4e0f23);color:#fff;padding:calc(16px + env(safe-area-inset-top)) max(5vw,16px) 16px;border-bottom:3px solid #16306b}
 .top p{margin:3px 0 0;opacity:.8;font-size:14px}
 .wrap{max-width:760px;margin:0 auto;padding:16px max(4vw,14px) 32px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px;box-shadow:0 1px 2px rgba(30,20,30,.04)}
@@ -99,7 +104,7 @@ details.card>summary h2{margin:0}details.card>summary::after{content:"+";font-si
 .goals label{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:10px 12px;color:var(--ink);cursor:pointer}
 .goals input{width:auto;min-height:0;margin-top:5px}
 .goals small{display:block;color:var(--mute)}
-.out{background:linear-gradient(135deg,#1a447f,#1f4f9e);color:#fff;border-radius:18px;box-shadow:0 6px 18px rgba(31,79,158,.18);padding:18px;margin-bottom:16px}
+.out{background:linear-gradient(135deg,#0f2452,#16306b);color:#fff;border-radius:18px;box-shadow:0 6px 18px rgba(22,48,107,.18);padding:18px;margin-bottom:16px}
 .out .big{font-size:clamp(40px,11vw,56px);line-height:1}
 .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:14px}
 .kv div{background:rgba(255,255,255,.12);border-radius:10px;padding:8px 10px;font-size:13px}
@@ -121,7 +126,7 @@ nav button[aria-current=true]{color:var(--wine);border-top-color:var(--wine);fon
 .move h3 button{min-height:36px;font-size:14px;padding:0 12px}
 .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .tiles div{background:var(--bg);border-radius:10px;padding:8px 10px;font-size:13px;color:var(--mute)}
-.tiles b{display:block;font:700 22px 'Source Serif 4',Georgia,sans-serif;color:var(--ink);white-space:nowrap}
+.tiles b{display:block;font:700 22px Inter,system-ui,sans-serif;letter-spacing:-.02em;color:var(--ink);white-space:nowrap}
 .move .meter{margin-top:10px;height:8px}.move .meter i{background:var(--green)}
 .move p{margin:8px 0 0;font-size:14px;color:var(--mute)}
 .side .sidetop{display:flex;flex-direction:column;gap:8px}.side h2{margin:0}
@@ -142,12 +147,12 @@ nav button[aria-current=true]{color:var(--wine);border-top-color:var(--wine);fon
 .mgrid{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;max-height:210px;overflow:auto}.mgrid button{min-height:38px;font-size:14px;border-radius:999px;padding:0 12px}
 .mgrid button[aria-pressed=true],.seg button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
 .seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:6px}.seg button{padding:0 4px;font-size:14px}
-.mealres{margin-top:14px;background:var(--soft);border-radius:12px;padding:12px 14px}.mealres b{display:block;font:600 34px 'Source Serif 4',Georgia,serif;color:var(--wine);line-height:1.1}.mealres small{color:var(--mute);font-size:13.5px}
+.mealres{margin-top:14px;background:var(--soft);border-radius:12px;padding:12px 14px}.mealres b{display:block;font:600 34px Inter,system-ui,sans-serif;color:var(--wine);line-height:1.1}.mealres small{color:var(--mute);font-size:13.5px}
 details{margin-top:12px;font-size:14px;color:var(--mute)}
 </style>
 </head>
 <body>
-<header class="top"><h1>Track App</h1><p id="sub">Scannen, wiegen, Kalorien sehen.</p></header>
+<header class="top"><h1>Nuvio</h1><p id="sub">Scannen, wiegen, Kalorien sehen.</p></header>
 
 <main class="wrap">
 <!-- SCAN -->
@@ -261,7 +266,7 @@ details{margin-top:12px;font-size:14px;color:var(--mute)}
   </aside>
   <div class="card" id="diaryCard">
     <h2>Tagebuch</h2>
-    <div class="daybar"><button id="prev" aria-label="Vorheriger Tag">‹</button><input type="date" id="day"><button id="next" aria-label="Nächster Tag">›</button></div>
+    <div class="daybar"><button id="prev" aria-label="Vorheriger Tag">‹</button><input type="date" id="day" aria-label="Datum"><button id="next" aria-label="Nächster Tag">›</button></div>
     <div class="total"><span id="dayLabel">Heute</span><b id="dayK">0 kcal</b></div>
     <div class="meter"><i id="bar"></i></div>
     <div class="goal" id="left"></div>
@@ -273,7 +278,7 @@ details{margin-top:12px;font-size:14px;color:var(--mute)}
     <summary><h2>Sicherung</h2></summary>
     <p class="hint" style="margin-top:0">Deine Daten bleiben auf diesem Handy. Kopiere ab und zu eine Sicherung, z. B. in deine Notizen.</p>
     <div class="btns"><button id="exp">Sicherung kopieren</button><button id="impBtn">Sicherung einfügen</button></div>
-    <textarea id="imp" hidden rows="4" style="width:100%;margin-top:10px;font:14px monospace;border-radius:10px;padding:8px"></textarea>
+    <textarea id="imp" aria-label="Sicherung einfügen" hidden rows="4" style="width:100%;margin-top:10px;font:14px monospace;border-radius:10px;padding:8px"></textarea>
     <div class="msg" id="bmsg"></div>
   </details>
 </section>
@@ -300,9 +305,9 @@ details{margin-top:12px;font-size:14px;color:var(--mute)}
     <h2>Über dich</h2>
     <div class="row">
       <div><label for="sex">Geschlecht</label><select id="sex"><option value="m">männlich</option><option value="w">weiblich</option></select></div>
-      <div><label for="age">Alter</label><input id="age" type="number" inputmode="numeric" value="30"></div>
-      <div><label for="hgt">Größe (cm)</label><input id="hgt" type="number" inputmode="numeric" value="180"></div>
-      <div><label for="wgt">Gewicht (kg)</label><input id="wgt" type="number" inputmode="decimal" value="80"></div>
+      <div><label for="age">Alter</label><input id="age" type="number" inputmode="numeric" placeholder="z. B. 30"></div>
+      <div><label for="hgt">Größe (cm)</label><input id="hgt" type="number" inputmode="numeric" placeholder="z. B. 175"></div>
+      <div><label for="wgt">Gewicht (kg)</label><input id="wgt" type="number" inputmode="decimal" placeholder="z. B. 75"></div>
       <div><label for="bf">Körperfett % (optional)</label><input id="bf" type="number" inputmode="decimal" placeholder="z. B. 20"></div>
       <div><label for="tw">Zielgewicht kg (optional)</label><input id="tw" type="number" inputmode="decimal"></div>
       <div><label for="wk">In wie vielen Wochen? (optional)</label><input id="wk" type="number" inputmode="numeric" min="1" placeholder="z. B. 16"><small class="hint" id="wkDate" style="display:block;margin-top:4px"></small></div>
@@ -316,8 +321,9 @@ details{margin-top:12px;font-size:14px;color:var(--mute)}
     </select></div></div>
     <h2 style="margin-top:20px">Dein Ziel</h2>
     <div class="goals" id="goals"></div>
+    <div class="row" id="paceRow"><div><label for="pace">Wie schnell?</label><select id="pace"><option value="0.25">0,25 kg pro Woche (sanft)</option><option value="0.4" selected>0,4 kg pro Woche (empfohlen)</option><option value="0.5">0,5 kg pro Woche</option><option value="0.75">0,75 kg pro Woche (sportlich)</option><option value="1">1 kg pro Woche (sehr schnell)</option></select><small class="hint" id="paceHint" style="display:block;margin-top:4px"></small></div></div>
     <details><summary>Wie wird gerechnet?</summary>
-      <p>Grundumsatz nach der Mifflin-St-Jeor-Formel (Studie von 1990, gilt als genaueste Standardformel). Mit Körperfett-Angabe nach Katch-McArdle, die die Muskelmasse berücksichtigt. Gesamtverbrauch = Grundumsatz × Aktivitätsfaktor. Eiweiß-Empfehlungen nach der International Society of Sports Nutrition (1,4–2,2 g pro kg). Fett ca. 25–30 % der Kalorien, der Rest Kohlenhydrate. 1 kg Körperfett ≈ 7.700 kcal. Das ist eine Schätzung; dein echter Verbrauch kann um ±10 % abweichen. Wiege dich regelmäßig und passe an.</p>
+      <p>Grundumsatz nach der Mifflin-St-Jeor-Formel (Studie von 1990, gilt in Vergleichsstudien als eine der genauesten Formeln). Mit Körperfett-Angabe nach Katch-McArdle, die die Muskelmasse berücksichtigt. Gesamtverbrauch = Grundumsatz × Aktivitätsfaktor. Eiweiß-Empfehlungen nach der International Society of Sports Nutrition (1,4–2,2 g pro kg). Fett ca. 25–30 % der Kalorien, der Rest Kohlenhydrate. 1 kg Körperfett ≈ 7.700 kcal. Das ist eine Schätzung; dein echter Verbrauch kann um ±10 % abweichen. Wiege dich regelmäßig und passe an.</p>
     </details>
   </div>
   <details class="card">
@@ -360,9 +366,10 @@ details{margin-top:12px;font-size:14px;color:var(--mute)}
   <button data-v="need">Mein Bedarf</button>
 </nav>
 
-<script src="vendor/zxing-library.min.js?v=1210j"></script>
-<script src="fastfood.js?v=1210j"></script>
-<script src="meals.js?v=1210j"></script>
+<script src="vendor/zxing-library.min.js?v=1211i"></script>
+<script src="fastfood.js?v=1211i"></script>
+<script src="meals.js?v=1211i"></script>
+<script src="foods.js?v=1211i"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -380,7 +387,7 @@ const guessMeal=()=>{const h=new Date().getHours();return h<11?"Frühstück":h<1
 const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
 const BASIC=[["Apfel",52,.3,14,.2],["Banane",89,1.1,23,.3],["Haferflocken",372,13.5,58.7,7],["Vollmilch 3,5 %",64,3.3,4.8,3.6],["Magerquark",67,12,4,.2],["Ei (gekocht)",155,13,1.1,11],["Vollkornbrot",215,7,38,1.6],["Reis (gekocht)",130,2.7,28,.3],["Nudeln (gekocht)",158,5.8,31,.9],["Kartoffeln (gekocht)",77,2,17,.1],["Hähnchenbrust",110,23,0,1.5],["Lachs",208,20,0,13],["Rinderhack",250,26,0,17],["Gouda",356,25,0,28],["Butter",741,.7,.6,83],["Olivenöl",884,0,0,100],["Brokkoli",34,2.8,7,.4],["Avocado",160,2,8.5,14.7],["Mandeln",576,21,22,49]]
-  .map(f=>({name:f[0],kcal:f[1],p:f[2],c:f[3],f:f[4],src:"Grundliste"}));
+  .map(f=>({name:f[0],kcal:f[1],p:f[2],c:f[3],f:f[4],src:"Grundliste"})).concat((window.FOODS||[]).map(f=>({...f,src:"Grundliste"}))).filter((x,i,A)=>A.findIndex(y=>y.name===x.name)===i);
 const FF=(window.FASTFOOD||[]).map(f=>({name:f[0],grams:f[1],kcal:f[2]/f[1]*100,p:f[3]/f[1]*100,c:f[4]/f[1]*100,f:f[5]/f[1]*100,portion:f[1],src:"Fast-Food (ca.)"}));
 
 let entries=store.get("track.entries",[]),editId=null,source="manuell";
@@ -433,12 +440,13 @@ $("stores").innerHTML=["Alle"].concat(STORES.map(x=>x[0])).map((n,i)=>`<button d
 $("stores").onclick=e=>{const b=e.target.closest("button");if(!b)return;shop=b.dataset.s;$("stores").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));if($("q").value.trim())search()};
 $("npStore").innerHTML=['<option value="">–</option>'].concat(STORES.map(x=>`<option>${x[0]}</option>`),['<option>Anderer</option>']).join("");
 const lc=v=>String(v||"").toLowerCase();
-function inStore(o,st){if(!st)return true;const S=STORES.find(x=>x[0]===st);if(!S)return true;const t=lc(o.stores)+" | "+lc(o.brand);return S[1].some(k=>t.includes(k))}
+function inStore(o,st){if(!st)return true;const S=STORES.find(x=>x[0]===st);if(!S)return true;const t=lc(o.stores)+" | "+lc(o.brand)+" | "+lc(o.brands);return S[1].some(k=>k.length<4?new RegExp("(^|[^a-z0-9äöü])"+k.replace(/[!.]/g,"\\$&")+"($|[^a-z0-9äöü])").test(t):t.includes(k))}
+function cleanBrand(b){b=String(b||"").trim().replace(/^[a-z]{2}:/,"");if(!b)return"";if(b===b.toLowerCase())b=b.replace(/-/g," ").replace(/(^|\s)\S/g,c=>c.toUpperCase());return b}
 function fromOff(p){
   const n=p.nutriments||{};let k=n["energy-kcal_100g"];if(k==null&&n.energy_100g!=null)k=n.energy_100g/4.184;
-  const brand=p.brands?String(p.brands).split(",")[0].trim():"",nm=(p.product_name_de||p.product_name||"").trim();
+  const BR=(Array.isArray(p.brands)?p.brands:String(p.brands||"").split(",")).map(cleanBrand).filter(Boolean),brand=BR.find(b=>!/^(lidl|aldi|rewe|edeka|netto|penny|kaufland)$/i.test(b))||BR[0]||"",nm=(p.product_name_de||p.product_name||"").trim();
   const img=String(p.image_front_small_url||"");
-  return{name:[nm||("Produkt "+p.code),brand].filter(Boolean).join(" · "),title:nm||("Produkt "+p.code),brand,stores:p.stores||"",qty:p.quantity||"",img:img.startsWith("https://")?img:"",
+  return{name:[nm||("Produkt "+p.code),brand].filter(Boolean).join(" · "),title:nm||("Produkt "+p.code),brand,brands:BR.join(", "),stores:Array.isArray(p.stores)?p.stores.join(", "):(p.stores||""),qty:p.quantity||"",img:img.startsWith("https://")?img:"",
     kcal:k,p:n.proteins_100g,c:n.carbohydrates_100g,f:n.fat_100g,serving:num(p.serving_quantity)||null,pack:num(p.product_quantity)||null,code:p.code,src:"Open Food Facts"};
 }
 let myProds=store.get("track.products",{});
@@ -471,14 +479,37 @@ async function byCode(code){
     }else openNew(code,"Dieses Produkt ist noch nicht in der Datenbank. Leg es einfach selbst an.");
   }catch(e){msg("Keine Verbindung zur Produktdatenbank. Bitte Internet prüfen.",true)}
 }
-async function searchOff(q,st){
-  const jobs=[];
-  jobs.push(fetch(`https://search.openfoodfacts.org/search?q=${encodeURIComponent(q)}&page_size=40&langs=de&fields=${FIELDS}`).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>(j.hits||[]).map(fromOff))
-    .catch(()=>fetch(`${OFF}/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=40&tagtype_0=countries&tag_contains_0=contains&tag_0=germany&fields=${FIELDS}`).then(r=>r.json()).then(j=>(j.products||[]).map(fromOff))));
-  if(st)jobs.push(fetch(`${OFF}/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=30&tagtype_0=stores&tag_contains_0=contains&tag_0=${encodeURIComponent(st)}&fields=${FIELDS}`).then(r=>r.json()).then(j=>(j.products||[]).map(x=>({...fromOff(x),storeHit:true}))).catch(()=>[]));
-  const all=(await Promise.all(jobs)).flat(),seen=new Set();
-  return all.filter(x=>x.kcal!=null&&!seen.has(x.code)&&seen.add(x.code));
+const BRAND_ALIAS={wagner:"original-wagner",oetker:"dr-oetker","dr.oetker":"dr-oetker",ristorante:"dr-oetker",müller:"muller",mueller:"muller",ehrmann:"ehrmann",zott:"zott",danone:"danone",alpro:"alpro",haribo:"haribo",milka:"milka",ritter:"ritter-sport",kölln:"kolln",koelln:"kolln",knorr:"knorr",maggi:"maggi",iglo:"iglo",frosta:"frosta",barilla:"barilla",bonduelle:"bonduelle",nutella:"ferrero",ferrero:"ferrero",weihenstephan:"weihenstephan",landliebe:"landliebe",arla:"arla",exquisa:"exquisa",lorenz:"lorenz",funny:"funny-frisch",chio:"chio",bahlsen:"bahlsen",leibniz:"bahlsen",seitenbacher:"seitenbacher",harry:"harry",lieken:"lieken",golden:"golden-toast",rügenwalder:"rugenwalder-muhle",ruegenwalder:"rugenwalder-muhle",wiesenhof:"wiesenhof",herta:"herta",gutfried:"gutfried",bärenmarke:"barenmarke",pombär:"pombar",kinder:"kinder",coppenrath:"coppenrath-wiese",mondamin:"mondamin",kühne:"kuhne",hela:"hela",develey:"develey",heinz:"heinz",uncle:"uncle-ben-s","ben's":"uncle-ben-s",mars:"mars",snickers:"snickers",twix:"twix",oreo:"oreo",lindt:"lindt",corny:"corny","kellogg's":"kellogg-s",kelloggs:"kellogg-s",nestle:"nestle",nestlé:"nestle",berief:"berief",garden:"garden-gourmet",gourmet:"garden-gourmet",valess:"valess",esn:"esn",bebe:"bebe",oatly:"oatly",ja:"ja",milbona:"milbona",milsani:"milsani"};
+async function searchOff(q,st,page){
+  page=page||1;const S=st?STORES.find(x=>x[0]===st):null;
+  const sal=(qq,n)=>fetch(`https://search.openfoodfacts.org/search?q=${encodeURIComponent(qq)}&page_size=${n||100}&page=${page}&langs=de&fields=${FIELDS}`).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>(j.hits||[]).map(fromOff));
+  const DE="(code:40* OR code:41* OR code:42* OR code:43* OR code:440*)",bq=b=>`brands:"xx:${b}" OR brands:"xx:${b.charAt(0).toUpperCase()+b.slice(1)}"`;
+  const words=q.split(/\s+/).filter(Boolean),jobs=[sal(`${q} AND ${DE}`).then(l=>l.map(x=>({...x,de:true}))).catch(()=>[]),sal(q).catch(()=>[])];
+  if(S){const br=S[1].filter(b=>!/[ &!'.]/.test(b)).slice(0,8);
+    jobs.push(sal(`${q} AND (stores:"${st}" OR stores:"${lc(st)}" OR ${br.map(bq).join(" OR ")})`).then(l=>l.map(x=>({...x,storeHit:true}))).catch(()=>[]));}
+  if(words.length>1&&page===1)words.forEach(w=>{const rest=words.filter(x=>x!==w).join(" "),slug=BRAND_ALIAS[lc(w)]||lc(w);
+    if(w.length>2)jobs.push(sal(`${rest} AND (${bq(slug)})`,60).then(l=>l.map(x=>({...x,brandHit:true}))).catch(()=>[]))});
+  const res=await Promise.all(jobs),m=new Map();
+  res.flat().forEach(x=>{if(x.kcal==null||!x.code||/^(please|produkt \d)/i.test(x.title||"")||x.kcal>950)return;const o=m.get(x.code);m.set(x.code,o?{...o,...x,de:o.de||x.de||/^4[0-3]|^440/.test(x.code),storeHit:o.storeHit||x.storeHit,brandHit:o.brandHit||x.brandHit}:{...x,de:x.de||/^4[0-3]|^440/.test(x.code)})});
+  if(res.every(r=>!r.length)&&!navigator.onLine)throw 0;
+  return [...m.values()];
 }
+function shopOf(x){const S=STORES.find(s=>inStore(x,s[0]));return S?S[0]:""}
+const STOP=new Set(["von","vom","bei","beim","aus","der","die","das","den","dem","des","ein","eine","einen","mit","und","im","in","am","auf","zum","zur","für","fur","g","gramm","marke","laden","supermarkt"]);
+const norm=v=>lc(v).replace(/ä/g,"ae").replace(/ö/g,"oe").replace(/ü/g,"ue").replace(/ß/g,"ss");
+const STORE_ALIAS={lidel:"Lidl",lidll:"Lidl",aldis:"Aldi",edka:"Edeka",edecka:"Edeka",reve:"Rewe",kauflan:"Kaufland"};
+function parseQuery(q){
+  let st="",brandWord="";const out=[];
+  for(const w0 of lc(q).split(/[\s,]+/).filter(Boolean)){
+    if(STOP.has(w0))continue;
+    const S=STORES.find(x=>lc(x[0])===w0)||(STORE_ALIAS[w0]&&STORES.find(x=>x[0]===STORE_ALIAS[w0]));
+    if(S&&!st){st=S[0];continue}
+    const B=STORES.find(x=>x[1].includes(w0)&&w0.length>3);if(B&&!st){st=B[0];brandWord=w0}
+    out.push(w0);
+  }
+  return{core:out.join(" ")||lc(q),st,brandWord};
+}
+const wordHit=(text,w)=>{const t=norm(text),n=norm(w);if(t.includes(n))return true;const stem=n.replace(/(en|n|e|s)$/,"");return stem.length>=3&&t.includes(stem)};
 let results=[];
 function prodRow(x,i){
   const sub=[x.brand,x.qty,x.stores&&x.stores.split(",").slice(0,3).join(", ")].filter(Boolean).join(" · ")||(x.src||"");
@@ -492,21 +523,37 @@ function showRes(list,groups){
 $("res").onclick=e=>{const b=e.target.closest("button[data-i]");if(!b)return;const o=results[+b.dataset.i];
   if(dish){fill(o);msg("Gewicht eingeben und „+ Zum Gericht“ tippen.")}else{fill(o);msg("")}
   showRes([]);$("form").scrollIntoView({behavior:"smooth",block:"start"})};
-async function search(){
+let SQ=null;
+async function search(more){
   const q=$("q").value.trim();if(!q)return;$("q").blur();
-  if(/^\d{8,14}$/.test(q))return byCode(q);
-  const words=lc(q).split(/\s+/),hit=x=>words.every(w=>lc(x.name+" "+(x.stores||"")).includes(w));
-  const own=ownList().filter(hit).filter(x=>inStore(x,shop)),ff=shop?[]:FF.filter(hit),gen=shop?[]:BASIC.filter(hit).map(x=>({...x,title:x.name,brand:"",src:"Allgemein, lose Ware (Durchschnitt)"}));
-  showRes(own.concat(ff),[["Meine Produkte",own],["Fast-Food",ff]]);msg("Suche"+(shop?" bei "+shop:"")+" …");
-  try{
-    let off=await searchOff(q,shop),note="";
-    if(shop){const f=off.filter(x=>x.storeHit||inStore(x,shop));if(f.length)off=f;else note="Keine Treffer speziell für "+shop+". Hier alle Marken.";}
-    const tot=own.length+ff.length+off.length+gen.length;
-    showRes(own.concat(ff,off,gen),[["Meine Produkte",own],["Fast-Food",ff],[shop?"Bei "+shop:"Produkte mit Marke",off],["Allgemein (Durchschnitt)",gen]]);
-    msg(tot?(note||"Tippe auf dein Produkt. Die Marke steht unter dem Namen."):"Nichts gefunden. Scanne den Barcode oder leg das Produkt selbst an.",!tot);
-  }catch(e){msg("Datenbank nicht erreichbar. Bitte Internet prüfen.",true)}
+  if(!more&&/^\d{8,14}$/.test(q))return byCode(q);
+  if(!more||!SQ){const P=parseQuery(q),st=shop||P.st,words=P.core.split(/\s+/).filter(w=>w!==P.brandWord||!P.st);SQ={q,st,words,core:words.join(" ")||P.core,page:0,off:new Map()}}
+  const {st,words}=SQ;SQ.page++;
+  const hit=x=>words.every(w=>wordHit(x.name+" "+(x.kw||"")+" "+(x.brand||"")+" "+(x.stores||""),w));
+  const own=ownList().filter(x=>words.every(w=>wordHit(x.name+" "+(x.stores||""),w))).filter(x=>inStore(x,st)),ff=FF.filter(hit);
+  const gen=BASIC.filter(hit).map(x=>({...x,title:x.name,brand:"",src:"Allgemein, lose Ware (Durchschnitt)"}));
+  if(!more)showRes(own.concat(ff,gen),[["Meine Produkte",own],["Fast-Food",ff],["Allgemein (Durchschnitt)",gen]]);
+  msg(more?"Lade weitere Produkte …":"Suche"+(st?" bei "+st:" in allen Läden und Marken")+" …");
+  let got=[],fail=false;
+  try{got=await searchOff(SQ.core,st,SQ.page)}catch(e){fail=true}
+  const before=SQ.off.size;
+  got.forEach(x=>{if(!SQ.off.has(x.code))SQ.off.set(x.code,x)});
+  const added=SQ.off.size-before;
+  const rel=x=>(words.every(w=>wordHit((x.title||x.name)+" "+(x.brands||""),w))?4:words.some(w=>wordHit((x.title||x.name)+" "+(x.brands||""),w))?2:0)+(x.brandHit?3:0)+(x.de?2:0)+(x.img?.3:0);
+  const off=[...SQ.off.values()].sort((a,b)=>rel(b)-rel(a));
+  const by={};off.forEach(x=>{const k=st&&(x.storeHit||inStore(x,st))?st:shopOf(x)||"";(by[k]=by[k]||[]).push(x)});
+  const order=(st?[st]:[]).concat(STORES.map(s=>s[0]).filter(n=>n!==st));
+  const grp=[["Meine Produkte",own],["Fast-Food",ff]];order.forEach(n=>{if(by[n])grp.push(["Bei "+n,by[n]])});
+  if(by[""])grp.push([order.some(n=>by[n])?"Weitere Marken":"Produkte mit Marke",by[""]]);grp.push(["Allgemein (Durchschnitt)",gen]);
+  showRes(grp.flatMap(g=>g[1]),grp);
+  const hs=[...$("res").querySelectorAll(".reshead")];if(hs.length>2){hs.forEach((h,k)=>h.id="rh"+k);$("res").insertAdjacentHTML("afterbegin",`<div class="mgrid" style="max-height:none;margin:4px 0 6px">${grp.filter(g=>g[1].length).map((g,k)=>`<button data-jump="rh${k}">${esc(g[0].replace(/^Bei /,""))} (${g[1].length})</button>`).join("")}</div>`)}
+  const tot=grp.reduce((n,g)=>n+g[1].length,0),nOff=off.length;
+  if(added>=20)$("res").insertAdjacentHTML("beforeend",`<button class="linkbtn" id="resMore" style="margin:10px auto;display:block">Mehr Produkte laden</button>`);
+  if(fail&&!tot)msg("Produktdatenbank nicht erreichbar. Bitte Internet prüfen.",true);
+  else msg(tot?(nOff?nOff+" Markenprodukte gefunden. ":"")+"Tippe auf dein Produkt. Der Laden steht darüber, die Marke darunter.":"Nichts gefunden. Scanne den Barcode oder leg das Produkt selbst an.",!tot);
 }
-$("qBtn").onclick=search;$("q").addEventListener("keydown",e=>{if(e.key==="Enter")search()});
+$("res").addEventListener("click",e=>{const jb=e.target.closest("[data-jump]");if(jb){e.stopPropagation();$(jb.dataset.jump).scrollIntoView({behavior:"smooth",block:"start"});return}if(e.target.id==="resMore"){e.stopPropagation();e.target.remove();search(true)}},true);
+$("qBtn").onclick=()=>search();$("q").addEventListener("keydown",e=>{if(e.key==="Enter")search()});
 $("formClose").onclick=()=>{resetForm();msg("")};
 
 /* ---------- Kamera-Scan ---------- */
@@ -616,7 +663,7 @@ function render(){
   const t=today();$("dayLabel").textContent=d===t?"Heute":d===shift(t,-1)?"Gestern":parseDay(d).toLocaleDateString("de-DE",{weekday:"long",day:"numeric",month:"long"});
   $("dayK").textContent=int(sum)+" kcal";moveRender(d,sum);$("bar").style.width=goal?Math.min(100,sum/goal*100)+"%":"0";
   const P=list.reduce((s,e)=>s+e.p100*e.grams/100,0);
-  $("left").textContent="Ziel "+int(goal)+" kcal"+(bonus?" (inkl. "+int(bonus)+" Sport)":"")+" · "+(goal-sum>=0?"noch "+int(goal-sum):int(sum-goal)+" drüber")+" · Eiweiß "+fmt(P)+" g";
+  $("left").textContent="Ziel "+int(goal)+" kcal"+(bonus?" (inkl. "+int(bonus)+" Sport)":"")+" · "+(goal-sum>=0?"noch "+int(goal-sum):int(sum-goal)+" drüber")+" · Eiweiß "+fmt(P)+(num(store.get("track.protGoal",0))?" von "+int(store.get("track.protGoal",0))+" g"+(P>=num(store.get("track.protGoal",0))?" ✓":""):" g");
   $("list").innerHTML=!list.length?'<p class="empty">Für diesen Tag gibt es noch keine Einträge.</p>':MEALS.map(m=>{const xs=list.filter(e=>e.meal===m);if(!xs.length)return"";
     return `<div class="meal"><h3><span>${m}</span><span>${int(xs.reduce((s,e)=>s+e.kcal,0))} kcal</span></h3>`+xs.map(e=>`<div class="ent" role="button" tabindex="0" data-id="${esc(e.id)}"><span class="en">${esc(e.name)}</span><span class="eq"><button data-q="-1" aria-label="${(e.qty||1)>1?"Eine Portion weniger":"Entfernen"}">−</button><b>${e.qty||1}</b><button data-q="1" aria-label="Eine Portion mehr">+</button></span><span class="ek">${esc(int(e.kcal))} kcal</span><span class="ed">${esc(e.time)} · ${esc(fmt(e.grams))} g · E ${esc(fmt(e.p100*e.grams/100))} · K ${esc(fmt(e.c100*e.grams/100))} · F ${esc(fmt(e.f100*e.grams/100))} g</span></div>`).join("")+"</div>"}).join("");
 }
@@ -629,23 +676,23 @@ $("prev").onclick=()=>{$("day").value=shift($("day").value,-1);render()};
 $("next").onclick=()=>{$("day").value=shift($("day").value,1);render()};
 $("day").addEventListener("change",()=>{if(!$("day").value)$("day").value=today();render()});
 $("addHere").onclick=()=>{const d=$("day").value;view("scan");resetForm();$("fD").value=d;msg("Neuer Eintrag für "+parseDay(d).toLocaleDateString("de-DE")+".")};
-$("exp").onclick=async()=>{const t=JSON.stringify({v:1,entries,goal:store.get("track.goal",2200),profile:store.get("track.profile",null),body:store.get("track.body",[]),habits:store.get("track.habits",{}),mood:store.get("track.mood",[]),cycle:store.get("track.cycle",null),coach:store.get("track.coach",null)});
+$("exp").onclick=async()=>{const t=JSON.stringify({v:1,entries,goal:store.get("track.goal",2200),profile:store.get("track.profile",null),body:store.get("track.body",[]),habits:store.get("track.habits",{}),mood:store.get("track.mood",[]),blood:store.get("track.blood",[]),health:store.get("track.health",{}),cycle:store.get("track.cycle",null),coach:store.get("track.coach",null)});
   try{await navigator.clipboard.writeText(t);$("bmsg").textContent="Sicherung kopiert ("+entries.length+" Einträge). In Notizen einfügen."}catch(e){$("imp").hidden=false;$("imp").value=t;$("bmsg").textContent="Text unten markieren und kopieren."}};
 $("impBtn").onclick=()=>{
   if($("imp").hidden){$("imp").hidden=false;$("imp").value="";$("imp").focus();$("bmsg").textContent="Sicherung einfügen und nochmal tippen.";return}
   try{const j=JSON.parse($("imp").value);if(!Array.isArray(j.entries))throw 0;const ids=new Set(entries.map(e=>e.id));let n=0;j.entries.forEach(e=>{if(e&&e.id&&!ids.has(e.id)){entries.push(e);n++}});save();
-    if(j.profile&&!store.get("track.profile",null))store.set("track.profile",j.profile);if(Array.isArray(j.body)){const b=store.get("track.body",[]),bi=new Set(b.map(x=>x.id));j.body.forEach(x=>{if(x&&x.id&&x.date&&!bi.has(x.id)){b.push(x);n++}});store.set("track.body",b);window.dispatchEvent(new CustomEvent("track:body"))}if(j.habits&&typeof j.habits==="object"){const h=store.get("track.habits",{});Object.keys(j.habits).forEach(k=>{if(!h[k]){h[k]=j.habits[k];n++}});store.set("track.habits",h)}if(j.coach&&!store.get("track.coach",null))store.set("track.coach",j.coach);if(Array.isArray(j.mood)){const mm=store.get("track.mood",[]),mi=new Set(mm.map(x=>x.id));j.mood.forEach(x=>{if(x&&x.id&&!mi.has(x.id)){mm.push(x);n++}});store.set("track.mood",mm)}if(j.cycle&&typeof j.cycle==="object"){const c=store.get("track.cycle",{periods:[],days:{}}),ps=new Set((c.periods||[]).map(x=>x.start));c.periods=c.periods||[];(j.cycle.periods||[]).forEach(x=>{if(x&&x.start&&!ps.has(x.start))c.periods.push(x)});c.days=Object.assign({},j.cycle.days||{},c.days||{});if(c.on==null&&j.cycle.on!=null)c.on=j.cycle.on;store.set("track.cycle",c)}$("bmsg").textContent=n+" Einträge wiederhergestellt.";$("imp").hidden=true;render()}
+    if(j.profile&&!store.get("track.profile",null))store.set("track.profile",j.profile);if(Array.isArray(j.body)){const b=store.get("track.body",[]),bi=new Set(b.map(x=>x.id));j.body.forEach(x=>{if(x&&x.id&&x.date&&!bi.has(x.id)){b.push(x);n++}});store.set("track.body",b);window.dispatchEvent(new CustomEvent("track:body"))}if(j.habits&&typeof j.habits==="object"){const h=store.get("track.habits",{});Object.keys(j.habits).forEach(k=>{if(!h[k]){h[k]=j.habits[k];n++}});store.set("track.habits",h)}if(j.coach&&!store.get("track.coach",null))store.set("track.coach",j.coach);if(Array.isArray(j.blood)){const bb=store.get("track.blood",[]),bi=new Set(bb.map(x=>x.id));j.blood.forEach(x=>{if(x&&x.id&&!bi.has(x.id)){bb.push(x);n++}});store.set("track.blood",bb)}if(j.health&&typeof j.health==="object"){const hh=store.get("track.health",{});Object.keys(j.health).forEach(k=>{if(!hh[k]){hh[k]=j.health[k];n++}});store.set("track.health",hh)}if(Array.isArray(j.mood)){const mm=store.get("track.mood",[]),mi=new Set(mm.map(x=>x.id));j.mood.forEach(x=>{if(x&&x.id&&!mi.has(x.id)){mm.push(x);n++}});store.set("track.mood",mm)}if(j.cycle&&typeof j.cycle==="object"){const c=store.get("track.cycle",{periods:[],days:{}}),ps=new Set((c.periods||[]).map(x=>x.start));c.periods=c.periods||[];(j.cycle.periods||[]).forEach(x=>{if(x&&x.start&&!ps.has(x.start))c.periods.push(x)});c.days=Object.assign({},j.cycle.days||{},c.days||{});if(c.on==null&&j.cycle.on!=null)c.on=j.cycle.on;store.set("track.cycle",c)}$("bmsg").textContent=n+" Einträge wiederhergestellt.";$("imp").hidden=true;render()}
   catch(e){$("bmsg").textContent="Das sieht nicht nach einer Sicherung aus."}};
 
 /* ---------- Tagesbedarf ---------- */
 const GOALS=[
   {id:"hold",t:"Gewicht halten",d:"Du isst so viel, wie du verbrauchst.",adj:k=>k,prot:1.4},
-  {id:"lose",t:"Abnehmen",d:"Minus 500 kcal am Tag, etwa 0,5 kg pro Woche.",adj:k=>k-500,prot:1.6},
+  {id:"lose",t:"Abnehmen",d:"Tempo wählst du unten, Standard 0,4 kg pro Woche.",adj:(k,pc)=>k-(pc||.4)*1100,prot:1.6},
   {id:"cut",t:"Fettverlust, Muskeln halten",d:"Minus 20 %, viel Eiweiß, dazu Krafttraining.",adj:k=>k*.8,prot:2.0},
-  {id:"lean",t:"Muskelaufbau",d:"Plus 10 %, viel Eiweiß, wenig Fettzunahme.",adj:k=>k*1.1,prot:1.8},
-  {id:"gain",t:"Zunehmen",d:"Plus 500 kcal am Tag, etwa 0,5 kg pro Woche.",adj:k=>k+500,prot:1.6}];
+  {id:"lean",t:"Muskelaufbau",d:"Plus 10 %, 2 g Eiweiß pro kg Körpergewicht, wenig Fettzunahme.",adj:k=>k*1.1,prot:2.0},
+  {id:"gain",t:"Zunehmen",d:"Tempo wählst du unten, Standard 0,4 kg pro Woche.",adj:(k,pc)=>k+(pc||.4)*1100,prot:1.8}];
 $("goals").innerHTML=GOALS.map(g=>`<label><input type="radio" name="goal" value="${g.id}"><span><b>${g.t}</b><small>${g.d}</small></span><em data-gk="${g.id}"></em></label>`).join("");
-const PF=["sex","age","hgt","wgt","bf","tw","wk","pal"];
+const PF=["sex","age","hgt","wgt","bf","tw","wk","pal","pace"];
 const prof=store.get("track.profile",null);
 if(prof){PF.forEach(k=>{if(prof[k]!=null)$(k).value=prof[k]})}
 (document.querySelector(`input[name=goal][value="${prof&&prof.goal||"hold"}"]`)||document.querySelector("input[name=goal]")).checked=true;
@@ -656,15 +703,20 @@ function need(){
   const w=num(p.wgt),h=num(p.hgt),a=num(p.age),bf=num(p.bf),pal=sport?1.2:(num(p.pal)||1.2);
   if(!w||!h||!a){$("oK").textContent="–";ctx=null;return}
   const bmr=bf>0&&bf<60?370+21.6*w*(1-bf/100):10*w+6.25*h-5*a+(p.sex==="w"?-161:5);
-  const tdee=bmr*pal,G=GOALS.find(g=>g.id===p.goal);
+  if(p.goal==="gain"&&num(p.pace)>.5){p.pace="0.4";$("pace").value="0.4";store.set("track.profile",p)}
+  const tdee=bmr*pal,G=GOALS.find(g=>g.id===p.goal),pc=num(p.pace)||.4;
+  {const showP=(p.goal==="lose"||p.goal==="gain")&&!(num(p.tw)&&num(p.wk)>0);$("paceRow").hidden=!showP;
+   [...$("pace").options].forEach(o=>{o.hidden=p.goal==="gain"&&num(o.value)>.5});if(p.goal==="gain"&&pc>.5){$("pace").value="0.4"}
+   const pct=pc/w*100,kd=Math.round(pc*1100);
+   $("paceHint").textContent=(p.goal==="lose"?"Minus ":"Plus ")+int(kd)+" kcal am Tag, das sind "+fmt(pct)+" % deines Gewichts pro Woche. "+(p.goal==="lose"?(pct>1?"Achtung: mehr als 1 % pro Woche ist sehr schnell, dabei gehen oft Muskeln verloren und der Jo-Jo-Effekt droht.":pct>=.5?"Gesundes Tempo (0,5–1 % pro Woche).":"Sanft und gut durchzuhalten."):(pc>.4?"Für Muskelaufbau eher langsamer, sonst kommt viel Fett dazu.":"Gutes Tempo für sauberen Aufbau."))}
   const tw=num(p.tw),wk=num(p.wk),plan=tw&&wk>0&&Math.abs(tw-w)>=.5;ctx={bmr,tdee,w,sex:p.sex,goal:plan?(tw<w?"lose":"gain"):p.goal};
   const end=new Date();end.setDate(end.getDate()+Math.round(wk*7));$("wkDate").textContent=wk>0?"Also bis "+end.toLocaleDateString("de-DE",{day:"numeric",month:"long",year:"numeric"}):"";
   document.getElementById("goals").style.opacity=plan?.5:1;
-  const prevT=target;target=plan?Math.round((tdee+(tw-w)*7700/(wk*7))/10)*10:Math.round(G.adj(tdee)/10)*10;
-  document.querySelectorAll("[data-gk]").forEach(e=>{const g2=GOALS.find(x=>x.id===e.dataset.gk);e.textContent=int(Math.round(g2.adj(tdee)/10)*10)+" kcal"});
+  const prevT=target;target=plan?Math.round((tdee+(tw-w)*7700/(wk*7))/10)*10:Math.round(G.adj(tdee,pc)/10)*10;
+  document.querySelectorAll("[data-gk]").forEach(e=>{const g2=GOALS.find(x=>x.id===e.dataset.gk);e.textContent=int(Math.round(g2.adj(tdee,pc)/10)*10)+" kcal"});
   if(store.get("track.goalMode","auto")!=="own")store.set("track.goal",target);
   if(prevT&&prevT!==target){$("oK").classList.remove("pop");void $("oK").offsetWidth;$("oK").classList.add("pop")}
-  const prot=Math.round(w*(plan?(tw<w?2:1.8):G.prot)),fat=Math.round(target*(p.goal==="cut"?.25:.28)/9),carb=Math.max(0,Math.round((target-prot*4-fat*9)/4));
+  const cpl=(store.get("track.coach",{})||{}).plan,pf=Math.max(plan?2:G.prot,cpl&&cpl.focus==="muscle"?2:0),prot=Math.round(w*pf);store.set("track.protGoal",prot);const fat=Math.round(target*(p.goal==="cut"?.25:.28)/9),carb=Math.max(0,Math.round((target-prot*4-fat*9)/4));
   $("oK").textContent=int(target)+" kcal";$("oBmr").textContent=int(bmr)+" kcal";$("oTdee").textContent=int(tdee)+" kcal";
   $("oP").textContent=prot+" g";$("oF").textContent=fat+" g";$("oC").textContent=carb+" g";
   const notes=[];const min=p.sex==="w"?1200:1500;
@@ -676,12 +728,22 @@ function need(){
     const okWk=Math.ceil(Math.abs(tw-w)/(w*(lose?.0075:.0035)));
     planBox=`<div class="lvl ${j.L}" style="color:var(--ink);background:var(--card)"><b>${esc(j.L==="good"?"Gesundes Tempo":j.t)}</b><ul>${j.why.filter(x=>!x.startsWith("Achtung: Damit")).map(x=>`<li>${esc(x)}</li>`).join("")}${j.L!=="good"?`<li>${esc("Gesünder wären etwa "+okWk+" Wochen. Trag das oben ein, dann passt die App alles an.")}</li>`:""}</ul></div>`;
   }else if(tw&&Math.abs(tw-w)>=.5){
-    if((tw<w&&diff<0)||(tw>w&&diff>0)){const days=Math.abs(tw-w)*7700/Math.abs(diff);const d=new Date();d.setDate(d.getDate()+Math.round(days));notes.push("Bis "+fmt(tw)+" kg: etwa "+Math.round(days/7)+" Wochen, also ungefähr bis "+d.toLocaleDateString("de-DE",{month:"long",year:"numeric"})+".")}
+    if((tw<w&&diff<0)||(tw>w&&diff>0)){const days=Math.abs(tw-w)*7700/Math.abs(diff);const d=new Date();d.setDate(d.getDate()+Math.round(days));notes.push("Bis "+fmt(tw)+" kg nach Plan: etwa "+Math.round(days/7)+" Wochen, also ungefähr bis "+d.toLocaleDateString("de-DE",{month:"long",year:"numeric"})+".");
+      const rt=realTrend();if(rt){const ok=(tw<w&&rt.perWeek<-.05)||(tw>w&&rt.perWeek>.05);
+        if(ok){const wks=Math.abs(tw-rt.last)/Math.abs(rt.perWeek),d2=new Date();d2.setDate(d2.getDate()+Math.round(wks*7));notes.push("Nach deinem echten Verlauf der letzten "+rt.span+" Tage ("+(rt.perWeek>0?"+":"")+fmt(rt.perWeek)+" kg pro Woche): etwa "+Math.round(wks)+" Wochen, also ungefähr bis "+d2.toLocaleDateString("de-DE",{month:"long",year:"numeric"})+".")}
+        else notes.push("Dein echter Verlauf der letzten "+rt.span+" Tage: "+(rt.perWeek>0?"+":"")+fmt(rt.perWeek)+" kg pro Woche. Damit kommst du gerade nicht näher an dein Ziel. Der Coach hilft dir beim Anpassen.")}}
     else notes.push("Dein Zielgewicht passt nicht zum gewählten Ziel.");
   }
   if(sport)notes.push("Alltag ohne Sport gerechnet. Deine Sport-Kalorien kommen jeden Tag dazu.");
   $("oNote").innerHTML=notes.map(n=>`<div class="warn">${esc(n)}</div>`).join("")+planBox;
   evalOwn();showCur();
+}
+// Echter Gewichtstrend (kg/Woche) aus den Messungen der letzten 4 Wochen, ab 10 Tagen und 3 Messungen
+function realTrend(){
+  const t=today(),B=(store.get("track.body",[])||[]).filter(b=>b&&b.date&&num(b.kg)>0&&b.date>=shift(t,-28)).sort((a,b)=>a.date.localeCompare(b.date));
+  if(B.length<3)return null;const d0=parseDay(B[0].date),xs=B.map(b=>(parseDay(b.date)-d0)/864e5),ys=B.map(b=>num(b.kg)),span=Math.round(xs[xs.length-1]);if(span<10)return null;
+  const mx=xs.reduce((a,b)=>a+b)/xs.length,my=ys.reduce((a,b)=>a+b)/ys.length;let sxy=0,sxx=0;xs.forEach((x,i)=>{sxy+=(x-mx)*(ys[i]-my);sxx+=(x-mx)**2});
+  const slope=sxx?sxy/sxx:0;return{perWeek:slope*7,span,last:my+slope*(xs[xs.length-1]-mx)};
 }
 let ctx=null;
 function moveRender(d,eaten){
@@ -697,14 +759,16 @@ function moveRender(d,eaten){
 document.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b)return;view("need");$("actDate").value=b.dataset.act;loadAct();$("actSteps").scrollIntoView({behavior:"smooth",block:"center"})});
 function sportBonus(d){
   if(!store.get("track.sportMode",false))return 0;
-  const a=store.get("track.activity",{})[d];if(!a)return 0;
+  const a=store.get("track.activity",{})[d]||{};
+  // selbst eingetragener Sport (workout.js): nur was nicht schon in Apple Health steckt, nur der Teil über dem Grundumsatz
+  const man=(store.get("track.workouts",[])||[]).filter(w=>w&&w.date===d&&w.source==="manuell"&&!w.inHealth).reduce((s,w)=>s+num(w.net),0);
   const g=(store.get("track.profile",{})||{}).goal;
-  return Math.round(num(a.active)*(g==="lose"||g==="cut"?.75:1));
+  return Math.round((num(a.active)+man)*(g==="lose"||g==="cut"?.75:1));
 }
 function judge(c){
   const {bmr,tdee,w,sex,goal}=ctx,min=sex==="w"?1200:1500,diff=c-tdee,pct=diff/tdee,wk=diff*7/7700,wkTxt=fmt(Math.abs(wk))+" kg pro Woche";
   let L,t,why=[];
-  if(c<min||c<bmr*.8){L="bad";t="Zu wenig";why=["Das liegt deutlich unter deinem Grundumsatz ("+int(bmr)+" kcal), den dein Körper schon in Ruhe braucht.","Dein Körper baut dann Muskeln ab und fährt den Stoffwechsel herunter.","Es fehlen leicht Vitamine und Mineralstoffe; Müdigkeit und Heißhunger sind häufig.","Unter "+min+" kcal am Tag nur mit ärztlicher Begleitung."]}
+  if(c<min||c<bmr*.8){L="bad";t="Zu wenig";why=[c<bmr*.8?"Das liegt deutlich unter deinem Grundumsatz ("+int(bmr)+" kcal), den dein Körper schon in Ruhe braucht.":"Das ist weniger als "+min+" kcal, die als Untergrenze ohne ärztliche Begleitung gelten.","Dein Körper baut dann leichter Muskeln ab und spart Energie ein, das Abnehmen wird zäher.","Es fehlen leicht Vitamine und Mineralstoffe; Müdigkeit und Heißhunger sind häufig.","Unter "+min+" kcal am Tag nur mit ärztlicher Begleitung."]}
   else if(pct<-.25||wk<-w*.01){L="warn";t="Sehr streng";why=["Du würdest etwa "+wkTxt+" verlieren.","Mehr als 1 % des Körpergewichts pro Woche kostet oft Muskeln und macht sehr hungrig.","Das Risiko für den Jojo-Effekt steigt. Besser etwas langsamer abnehmen."]}
   else if(pct<=-.08){L="good";t="Gut zum Abnehmen";why=["Etwa "+wkTxt+" weniger, ein gesundes Tempo.","Iss dabei genug Eiweiß und mach Krafttraining, damit die Muskeln bleiben."]}
   else if(pct<.05){L="good";t="Gut zum Halten";why=["Das entspricht ungefähr deinem Verbrauch von "+int(tdee)+" kcal. Dein Gewicht bleibt etwa gleich."]}
@@ -745,6 +809,7 @@ function healthHash(){
   $("actMsg").textContent="Aus Apple Health übernommen: "+int(st)+" Schritte, "+int(kc)+" kcal verbrannt"+(km?", "+fmt(km)+" km":"")+".";view("diary");
 }
 window.addEventListener("hashchange",healthHash);
+window.addEventListener("track:activity",()=>{loadAct();showCur()});
 PF.forEach(k=>$(k).addEventListener("input",need));$("goals").addEventListener("change",need);
 $("useGoal").onclick=()=>{if(!target)return;store.set("track.goal",target);store.set("track.goalMode","auto");showCur()};
 
@@ -856,14 +921,21 @@ $("strip").onclick=e=>{
 $("undoBtn").onclick=()=>{if(!lastAdd)return;entries=entries.filter(x=>x.id!==lastAdd);save();render();renderQuick();renderStrip();lastAdd=null;$("undo").hidden=true};
 window.addEventListener("track:view",e=>{if(e.detail==="diary")renderStrip()});
 
-$("day").value=today();resetForm();need();healthHash();renderQuick();setDish(dish,true);renderStrip();$("ver").textContent="Version 10.12.2026 j";
+$("day").value=today();resetForm();need();healthHash();renderQuick();setDish(dish,true);renderStrip();$("ver").textContent="Version 11.12.2026 c";
 }
 </script>
-<script src="body.js?v=1210j"></script>
-<script src="habits.js?v=1210j"></script>
-<script src="coach.js?v=1210j"></script>
-<script src="mood.js?v=1210j"></script>
-<script src="askclaude.js?v=1210j"></script>
-<script src="body3d.js?v=1210j"></script>
+<script src="body.js?v=1211i"></script>
+<script src="habits.js?v=1211i"></script>
+<script src="coach.js?v=1211i"></script>
+<script src="mood.js?v=1211i"></script>
+<script src="health.js?v=1211i"></script>
+<script src="sports.js?v=1211i"></script>
+<script src="workout.js?v=1211i"></script>
+<script src="askclaude.js?v=1211i"></script>
+<script src="extras.js?v=1211i"></script>
+<script src="game.js?v=1211i"></script>
+<script src="health-native.js?v=1211i"></script>
+<script src="home.js?v=1211i"></script>
+<script src="nav.js?v=1211i"></script>
 </body>
 </html>
