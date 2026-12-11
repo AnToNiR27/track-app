@@ -127,7 +127,7 @@ function render(){
  $("hLeft").textContent=int(Math.abs(left));$("hLeftL").textContent=left>=0?"kcal übrig":"kcal drüber";
  if(get("track.goal",null)==null){$("hLeft").textContent="–";$("hLeftL").innerHTML='<a href="#" data-go="need" style="color:var(--blue)">Ziel festlegen</a>';$("hGoal").textContent="–"}
  const pr=goal?Math.min(1,eat/goal):0;$("hRing").style.strokeDashoffset=C*(1-pr);$("hRing").setAttribute("stroke",left<0?"var(--tom)":"var(--wine)");
- $("hEat").textContent=int(eat);$("hSport").textContent=int(num(a.active));$("hGoal").textContent=int(goal);
+ $("hEat").textContent=int(eat);$("hSport").textContent=int(num(a.active));$("hGoal").textContent=get("track.goal",null)==null?"–":int(goal);
  const pr0=get("track.profile",{})||{},lat=window.TrackBody&&TrackBody.latest&&TrackBody.latest(),w=num(lat&&lat.kg)||num(pr0.wgt)||75;
  const tP=Math.min(Math.round(w*1.8),Math.round(goal*.35/4)),tF=Math.round(goal*.28/9),tC=Math.max(0,Math.round((goal-tP*4-tF*9)/4));
  const g=k=>E.reduce((s,e)=>s+num(e[k])*num(e.grams)/100,0);

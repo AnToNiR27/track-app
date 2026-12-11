@@ -53,5 +53,15 @@ function foot(){let f=nav.querySelector(".navfoot");if(!f){f=document.createElem
 function deco(){nav.querySelectorAll("button[data-v]").forEach(b=>{if(b.querySelector("svg"))return;const p=I[b.dataset.v];if(!p)return;const t=b.textContent.trim();const S={"Mein Bedarf":"Bedarf"},c=t.replace(/[&<>]/g,"");b.innerHTML=svg(p)+(S[c]?"<span class=\"lf\">"+c+"</span><span class=\"ls\">"+S[c]+"</span>":"<span>"+c+"</span>")});const m=nav.querySelector('[data-v=more]'),f=nav.querySelector(".navfoot");if(m&&f&&m.nextSibling!==f)nav.insertBefore(m,f)}
 let busy=false;function run(){if(busy)return;busy=true;more();foot();deco();busy=false}
 run();new MutationObserver(()=>{if(!busy)requestAnimationFrame(run)}).observe(nav,{childList:true,subtree:true});
-window.addEventListener("track:view",e=>nav.querySelectorAll("button[data-v]").forEach(b=>b.setAttribute("aria-current",b.dataset.v===e.detail)));
+/* „Heute“ und „Tagebuch“ in einem Bereich: ein Eintrag in der Leiste, oben Umschalter Übersicht / Tagebuch */
+const dcss=document.createElement("style");dcss.textContent=`nav button[data-v=diary]{display:none!important}
+.daytabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--soft);border-radius:12px;padding:4px;margin:0 0 14px;max-width:420px}
+.daytabs button{min-height:40px;border:0;border-radius:9px;background:transparent;color:var(--mute);font:500 15px Inter,system-ui,sans-serif;cursor:pointer}
+.daytabs button[aria-pressed=true]{background:var(--card);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(40,20,30,.12)}
+#v-diary>.daytabs{order:-3;grid-column:1/-1;width:100%}`;document.head.appendChild(dcss);
+function dayTabs(){[["v-home","home"],["v-diary","diary"]].forEach(([id,v])=>{const sec=document.getElementById(id);if(!sec||sec.querySelector(":scope>.daytabs"))return;
+  const d=document.createElement("div");d.className="daytabs";d.setAttribute("role","tablist");d.innerHTML=`<button data-dt="home" aria-pressed="${v==="home"}">Übersicht</button><button data-dt="diary" aria-pressed="${v==="diary"}">Tagebuch</button>`;
+  d.onclick=e=>{const b=e.target.closest("[data-dt]");if(b&&b.dataset.dt!==v&&window.TrackApp)TrackApp.view(b.dataset.dt)};sec.prepend(d)})}
+dayTabs();setTimeout(dayTabs,0);window.addEventListener("load",dayTabs);
+window.addEventListener("track:view",e=>{dayTabs();const v=e.detail==="diary"?"home":e.detail;nav.querySelectorAll("button[data-v]").forEach(b=>b.setAttribute("aria-current",b.dataset.v===v))});
 })();
