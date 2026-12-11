@@ -186,9 +186,10 @@ const STEPS=[
  {t:"Willkommen!",p:"Ein paar Fragen, dann rechnet die App deinen Kalorienbedarf aus. Dauert eine Minute.",f:[["sex","Geschlecht",[["m","Mann"],["w","Frau"]]],["age","Alter (Jahre)",null,"number","z. B. 30"]]},
  {t:"Größe und Gewicht",p:"Das brauchen wir für deinen Grundumsatz.",f:[["hgt","Größe (cm)",null,"number","z. B. 180"],["wgt","Gewicht (kg)",null,"number","z. B. 85"]]},
  {t:"Wie aktiv bist du?",p:"Ehrlich schätzen. Lieber etwas weniger als zu viel.",f:[["pal","",[["1.2","Kaum Bewegung","Büro, kein Sport"],["1.375","Leicht aktiv","1–3× Sport pro Woche"],["1.55","Mäßig aktiv","3–5× Sport pro Woche"],["1.725","Sehr aktiv","6–7× Sport pro Woche"],["1.9","Extrem aktiv","Körperliche Arbeit und Training"]]]]},
- {t:"Was ist dein Ziel?",p:"Du kannst es jederzeit unter „Mein Bedarf“ ändern.",f:[["goal","",[["lose","Abnehmen","ca. 0,5 kg pro Woche"],["cut","Fett verlieren, Muskeln halten","mit Krafttraining"],["hold","Gewicht halten",""],["lean","Muskeln aufbauen","mit Krafttraining"],["gain","Zunehmen",""]]]]},
+ {t:"Was ist dein Ziel?",p:"Du kannst es jederzeit unter „Mein Bedarf“ ändern.",f:[["goal","",[["lose","Abnehmen","Tempo wählst du selbst"],["cut","Fett verlieren, Muskeln halten","mit Krafttraining"],["hold","Gewicht halten",""],["lean","Muskeln aufbauen","mit Krafttraining"],["gain","Zunehmen",""]]]]},
+ {t:"Wie schnell?",p:"Langsam hält länger. 0,4 kg pro Woche ist für die meisten gut durchzuhalten.",only:["lose","gain"],f:[["pace","",[["0.25","0,25 kg pro Woche","sanft"],["0.4","0,4 kg pro Woche","empfohlen"],["0.5","0,5 kg pro Woche",""],["0.75","0,75 kg pro Woche","nur zum Abnehmen, sportlich"],["1","1 kg pro Woche","nur zum Abnehmen, sehr schnell"]]]]},
  {t:"Zielgewicht",p:"Optional. Wenn du willst, rechnet die App aus, wie lange es dauert oder was du für deinen Zeitraum brauchst.",f:[["tw","Zielgewicht (kg)",null,"number","optional"],["wk","In wie vielen Wochen?",null,"number","optional"]]}];
-let st=0;const ans={};
+let st=0;const ans={pace:"0.4"};
 function obShow(){
   const ov=obOverlay();
   const S=STEPS[st];
@@ -200,17 +201,17 @@ function obShow(){
   ov.querySelectorAll(".opt").forEach(g=>g.onclick=e=>{const b=e.target.closest("button");if(!b)return;ans[g.dataset.k]=b.dataset.v;g.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b))});
   ov.querySelectorAll("input[data-k]").forEach(i=>i.oninput=()=>ans[i.dataset.k]=i.value);
   const f=ov.querySelector("input[data-k]");if(f&&!f.value)setTimeout(()=>f.focus(),100);
-  if($("obBack"))$("obBack").onclick=()=>{st--;obShow()};
+  if($("obBack"))$("obBack").onclick=()=>{st--;if(STEPS[st].only&&!STEPS[st].only.includes(ans.goal))st--;obShow()};
   if($("obSkip"))$("obSkip").onclick=obClose;
   $("obNext").onclick=()=>{
     const miss=S.f.filter(([k,,,,ph])=>ph!=="optional"&&!(ans[k]!=null&&String(ans[k]).trim()!==""));
     if(miss.length){$("obErr").textContent="Bitte ausfüllen bzw. auswählen.";return}
-    if(st<STEPS.length-1){st++;obShow();ov.scrollTop=0}else obFinish();
+    if(st<STEPS.length-1){st++;if(STEPS[st].only&&!STEPS[st].only.includes(ans.goal))st++;obShow();ov.scrollTop=0}else obFinish();
   };
 }
 function setVal(id,v){const el=$(id);if(!el||v==null)return;el.value=v;el.dispatchEvent(new Event("input",{bubbles:true}));el.dispatchEvent(new Event("change",{bubbles:true}))}
 function obFinish(){
-  ["sex","age","hgt","wgt","pal","tw","wk"].forEach(k=>setVal(k,ans[k]??""));
+  ["sex","age","hgt","wgt","pal","tw","wk"].forEach(k=>setVal(k,ans[k]??""));setVal("pace",ans.goal==="gain"&&num(ans.pace)>.5?"0.4":(ans.pace||"0.4"));
   const r=document.querySelector(`input[name=goal][value="${ans.goal}"]`);if(r){r.checked=true;r.dispatchEvent(new Event("change",{bubbles:true}))}
   put("track.goalMode","auto");put("track.onboarded",1);
   const k=($("oK")&&$("oK").textContent)||"";obClose();

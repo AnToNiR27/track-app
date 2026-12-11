@@ -11,8 +11,8 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.json">
 <link href="fonts/fonts.css" rel="stylesheet">
-<script src="cloud-config.js?v=1211f"></script>
-<script src="cloud.js?v=1211f"></script>
+<script src="cloud-config.js?v=1211g"></script>
+<script src="cloud.js?v=1211g"></script>
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#f7f4f1,#16141a);--card:light-dark(#ffffff,#211e25);--ink:light-dark(#1f1b22,#eeeaec);
@@ -321,6 +321,7 @@ details{margin-top:12px;font-size:14px;color:var(--mute)}
     </select></div></div>
     <h2 style="margin-top:20px">Dein Ziel</h2>
     <div class="goals" id="goals"></div>
+    <div class="row" id="paceRow"><div><label for="pace">Wie schnell?</label><select id="pace"><option value="0.25">0,25 kg pro Woche (sanft)</option><option value="0.4" selected>0,4 kg pro Woche (empfohlen)</option><option value="0.5">0,5 kg pro Woche</option><option value="0.75">0,75 kg pro Woche (sportlich)</option><option value="1">1 kg pro Woche (sehr schnell)</option></select><small class="hint" id="paceHint" style="display:block;margin-top:4px"></small></div></div>
     <details><summary>Wie wird gerechnet?</summary>
       <p>Grundumsatz nach der Mifflin-St-Jeor-Formel (Studie von 1990, gilt in Vergleichsstudien als eine der genauesten Formeln). Mit Körperfett-Angabe nach Katch-McArdle, die die Muskelmasse berücksichtigt. Gesamtverbrauch = Grundumsatz × Aktivitätsfaktor. Eiweiß-Empfehlungen nach der International Society of Sports Nutrition (1,4–2,2 g pro kg). Fett ca. 25–30 % der Kalorien, der Rest Kohlenhydrate. 1 kg Körperfett ≈ 7.700 kcal. Das ist eine Schätzung; dein echter Verbrauch kann um ±10 % abweichen. Wiege dich regelmäßig und passe an.</p>
     </details>
@@ -365,10 +366,10 @@ details{margin-top:12px;font-size:14px;color:var(--mute)}
   <button data-v="need">Mein Bedarf</button>
 </nav>
 
-<script src="vendor/zxing-library.min.js?v=1211f"></script>
-<script src="fastfood.js?v=1211f"></script>
-<script src="meals.js?v=1211f"></script>
-<script src="foods.js?v=1211f"></script>
+<script src="vendor/zxing-library.min.js?v=1211g"></script>
+<script src="fastfood.js?v=1211g"></script>
+<script src="meals.js?v=1211g"></script>
+<script src="foods.js?v=1211g"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -683,12 +684,12 @@ $("impBtn").onclick=()=>{
 /* ---------- Tagesbedarf ---------- */
 const GOALS=[
   {id:"hold",t:"Gewicht halten",d:"Du isst so viel, wie du verbrauchst.",adj:k=>k,prot:1.4},
-  {id:"lose",t:"Abnehmen",d:"Minus 500 kcal am Tag, etwa 0,5 kg pro Woche.",adj:k=>k-500,prot:1.6},
+  {id:"lose",t:"Abnehmen",d:"Tempo wählst du unten, Standard 0,4 kg pro Woche.",adj:(k,pc)=>k-(pc||.4)*1100,prot:1.6},
   {id:"cut",t:"Fettverlust, Muskeln halten",d:"Minus 20 %, viel Eiweiß, dazu Krafttraining.",adj:k=>k*.8,prot:2.0},
   {id:"lean",t:"Muskelaufbau",d:"Plus 10 %, 2 g Eiweiß pro kg Körpergewicht, wenig Fettzunahme.",adj:k=>k*1.1,prot:2.0},
-  {id:"gain",t:"Zunehmen",d:"Plus 500 kcal am Tag, etwa 0,5 kg pro Woche.",adj:k=>k+500,prot:1.8}];
+  {id:"gain",t:"Zunehmen",d:"Tempo wählst du unten, Standard 0,4 kg pro Woche.",adj:(k,pc)=>k+(pc||.4)*1100,prot:1.8}];
 $("goals").innerHTML=GOALS.map(g=>`<label><input type="radio" name="goal" value="${g.id}"><span><b>${g.t}</b><small>${g.d}</small></span><em data-gk="${g.id}"></em></label>`).join("");
-const PF=["sex","age","hgt","wgt","bf","tw","wk","pal"];
+const PF=["sex","age","hgt","wgt","bf","tw","wk","pal","pace"];
 const prof=store.get("track.profile",null);
 if(prof){PF.forEach(k=>{if(prof[k]!=null)$(k).value=prof[k]})}
 (document.querySelector(`input[name=goal][value="${prof&&prof.goal||"hold"}"]`)||document.querySelector("input[name=goal]")).checked=true;
@@ -699,12 +700,17 @@ function need(){
   const w=num(p.wgt),h=num(p.hgt),a=num(p.age),bf=num(p.bf),pal=sport?1.2:(num(p.pal)||1.2);
   if(!w||!h||!a){$("oK").textContent="–";ctx=null;return}
   const bmr=bf>0&&bf<60?370+21.6*w*(1-bf/100):10*w+6.25*h-5*a+(p.sex==="w"?-161:5);
-  const tdee=bmr*pal,G=GOALS.find(g=>g.id===p.goal);
+  if(p.goal==="gain"&&num(p.pace)>.5){p.pace="0.4";$("pace").value="0.4";store.set("track.profile",p)}
+  const tdee=bmr*pal,G=GOALS.find(g=>g.id===p.goal),pc=num(p.pace)||.4;
+  {const showP=(p.goal==="lose"||p.goal==="gain")&&!(num(p.tw)&&num(p.wk)>0);$("paceRow").hidden=!showP;
+   [...$("pace").options].forEach(o=>{o.hidden=p.goal==="gain"&&num(o.value)>.5});if(p.goal==="gain"&&pc>.5){$("pace").value="0.4"}
+   const pct=pc/w*100,kd=Math.round(pc*1100);
+   $("paceHint").textContent=(p.goal==="lose"?"Minus ":"Plus ")+int(kd)+" kcal am Tag, das sind "+fmt(pct)+" % deines Gewichts pro Woche. "+(p.goal==="lose"?(pct>1?"Achtung: mehr als 1 % pro Woche ist sehr schnell, dabei gehen oft Muskeln verloren und der Jo-Jo-Effekt droht.":pct>=.5?"Gesundes Tempo (0,5–1 % pro Woche).":"Sanft und gut durchzuhalten."):(pc>.4?"Für Muskelaufbau eher langsamer, sonst kommt viel Fett dazu.":"Gutes Tempo für sauberen Aufbau."))}
   const tw=num(p.tw),wk=num(p.wk),plan=tw&&wk>0&&Math.abs(tw-w)>=.5;ctx={bmr,tdee,w,sex:p.sex,goal:plan?(tw<w?"lose":"gain"):p.goal};
   const end=new Date();end.setDate(end.getDate()+Math.round(wk*7));$("wkDate").textContent=wk>0?"Also bis "+end.toLocaleDateString("de-DE",{day:"numeric",month:"long",year:"numeric"}):"";
   document.getElementById("goals").style.opacity=plan?.5:1;
-  const prevT=target;target=plan?Math.round((tdee+(tw-w)*7700/(wk*7))/10)*10:Math.round(G.adj(tdee)/10)*10;
-  document.querySelectorAll("[data-gk]").forEach(e=>{const g2=GOALS.find(x=>x.id===e.dataset.gk);e.textContent=int(Math.round(g2.adj(tdee)/10)*10)+" kcal"});
+  const prevT=target;target=plan?Math.round((tdee+(tw-w)*7700/(wk*7))/10)*10:Math.round(G.adj(tdee,pc)/10)*10;
+  document.querySelectorAll("[data-gk]").forEach(e=>{const g2=GOALS.find(x=>x.id===e.dataset.gk);e.textContent=int(Math.round(g2.adj(tdee,pc)/10)*10)+" kcal"});
   if(store.get("track.goalMode","auto")!=="own")store.set("track.goal",target);
   if(prevT&&prevT!==target){$("oK").classList.remove("pop");void $("oK").offsetWidth;$("oK").classList.add("pop")}
   const cpl=(store.get("track.coach",{})||{}).plan,pf=Math.max(plan?2:G.prot,cpl&&cpl.focus==="muscle"?2:0),prot=Math.round(w*pf);store.set("track.protGoal",prot);const fat=Math.round(target*(p.goal==="cut"?.25:.28)/9),carb=Math.max(0,Math.round((target-prot*4-fat*9)/4));
@@ -719,12 +725,22 @@ function need(){
     const okWk=Math.ceil(Math.abs(tw-w)/(w*(lose?.0075:.0035)));
     planBox=`<div class="lvl ${j.L}" style="color:var(--ink);background:var(--card)"><b>${esc(j.L==="good"?"Gesundes Tempo":j.t)}</b><ul>${j.why.filter(x=>!x.startsWith("Achtung: Damit")).map(x=>`<li>${esc(x)}</li>`).join("")}${j.L!=="good"?`<li>${esc("Gesünder wären etwa "+okWk+" Wochen. Trag das oben ein, dann passt die App alles an.")}</li>`:""}</ul></div>`;
   }else if(tw&&Math.abs(tw-w)>=.5){
-    if((tw<w&&diff<0)||(tw>w&&diff>0)){const days=Math.abs(tw-w)*7700/Math.abs(diff);const d=new Date();d.setDate(d.getDate()+Math.round(days));notes.push("Bis "+fmt(tw)+" kg: etwa "+Math.round(days/7)+" Wochen, also ungefähr bis "+d.toLocaleDateString("de-DE",{month:"long",year:"numeric"})+".")}
+    if((tw<w&&diff<0)||(tw>w&&diff>0)){const days=Math.abs(tw-w)*7700/Math.abs(diff);const d=new Date();d.setDate(d.getDate()+Math.round(days));notes.push("Bis "+fmt(tw)+" kg nach Plan: etwa "+Math.round(days/7)+" Wochen, also ungefähr bis "+d.toLocaleDateString("de-DE",{month:"long",year:"numeric"})+".");
+      const rt=realTrend();if(rt){const ok=(tw<w&&rt.perWeek<-.05)||(tw>w&&rt.perWeek>.05);
+        if(ok){const wks=Math.abs(tw-rt.last)/Math.abs(rt.perWeek),d2=new Date();d2.setDate(d2.getDate()+Math.round(wks*7));notes.push("Nach deinem echten Verlauf der letzten "+rt.span+" Tage ("+(rt.perWeek>0?"+":"")+fmt(rt.perWeek)+" kg pro Woche): etwa "+Math.round(wks)+" Wochen, also ungefähr bis "+d2.toLocaleDateString("de-DE",{month:"long",year:"numeric"})+".")}
+        else notes.push("Dein echter Verlauf der letzten "+rt.span+" Tage: "+(rt.perWeek>0?"+":"")+fmt(rt.perWeek)+" kg pro Woche. Damit kommst du gerade nicht näher an dein Ziel. Der Coach hilft dir beim Anpassen.")}}
     else notes.push("Dein Zielgewicht passt nicht zum gewählten Ziel.");
   }
   if(sport)notes.push("Alltag ohne Sport gerechnet. Deine Sport-Kalorien kommen jeden Tag dazu.");
   $("oNote").innerHTML=notes.map(n=>`<div class="warn">${esc(n)}</div>`).join("")+planBox;
   evalOwn();showCur();
+}
+// Echter Gewichtstrend (kg/Woche) aus den Messungen der letzten 4 Wochen, ab 10 Tagen und 3 Messungen
+function realTrend(){
+  const t=today(),B=(store.get("track.body",[])||[]).filter(b=>b&&b.date&&num(b.kg)>0&&b.date>=shift(t,-28)).sort((a,b)=>a.date.localeCompare(b.date));
+  if(B.length<3)return null;const d0=parseDay(B[0].date),xs=B.map(b=>(parseDay(b.date)-d0)/864e5),ys=B.map(b=>num(b.kg)),span=Math.round(xs[xs.length-1]);if(span<10)return null;
+  const mx=xs.reduce((a,b)=>a+b)/xs.length,my=ys.reduce((a,b)=>a+b)/ys.length;let sxy=0,sxx=0;xs.forEach((x,i)=>{sxy+=(x-mx)*(ys[i]-my);sxx+=(x-mx)**2});
+  const slope=sxx?sxy/sxx:0;return{perWeek:slope*7,span,last:my+slope*(xs[xs.length-1]-mx)};
 }
 let ctx=null;
 function moveRender(d,eaten){
@@ -903,16 +919,16 @@ window.addEventListener("track:view",e=>{if(e.detail==="diary")renderStrip()});
 $("day").value=today();resetForm();need();healthHash();renderQuick();setDish(dish,true);renderStrip();$("ver").textContent="Version 11.12.2026 b";
 }
 </script>
-<script src="body.js?v=1211f"></script>
-<script src="habits.js?v=1211f"></script>
-<script src="coach.js?v=1211f"></script>
-<script src="mood.js?v=1211f"></script>
-<script src="health.js?v=1211f"></script>
-<script src="askclaude.js?v=1211f"></script>
-<script src="extras.js?v=1211f"></script>
-<script src="game.js?v=1211f"></script>
-<script src="health-native.js?v=1211f"></script>
-<script src="home.js?v=1211f"></script>
-<script src="nav.js?v=1211f"></script>
+<script src="body.js?v=1211g"></script>
+<script src="habits.js?v=1211g"></script>
+<script src="coach.js?v=1211g"></script>
+<script src="mood.js?v=1211g"></script>
+<script src="health.js?v=1211g"></script>
+<script src="askclaude.js?v=1211g"></script>
+<script src="extras.js?v=1211g"></script>
+<script src="game.js?v=1211g"></script>
+<script src="health-native.js?v=1211g"></script>
+<script src="home.js?v=1211g"></script>
+<script src="nav.js?v=1211g"></script>
 </body>
 </html>
