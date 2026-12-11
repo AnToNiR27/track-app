@@ -19,7 +19,12 @@ const LVL=[["Locker",0.8],["Normal",1],["Hart",1.2]];
 const SYN={gym:"krafttraining",fitnessstudio:"krafttraining",pumpen:"krafttraining",hanteln:"krafttraining",joggen:"laufen",rennen:"laufen",running:"laufen",fahrrad:"radfahren",rad:"radfahren",bike:"radfahren",velo:"radfahren",spazieren:"gehen",walken:"walking",kicken:"fussball",soccer:"fussball",ski:"ski",fitness:"fitness",cardio:"crosstrainer",tanz:"tanzen",dance:"tanzen",kampf:"kampfsport",box:"boxen",schwimm:"schwimmen",yoga:"yoga",klettern:"klettern",boulder:"bouldern"};
 
 const weight=()=>{const B=(get("track.body",[])||[]).filter(x=>num(x.kg)>0).sort((a,b)=>String(a.date).localeCompare(String(b.date)));return num(B.length&&B[B.length-1].kg)||num((get("track.profile",{})||{}).wgt)||75};
-const calc=(met,min)=>{const w=weight(),h=min/60;return{kcal:Math.round(met*w*h),net:Math.round(Math.max(0,met-1)*w*h)}};
+// Vorsichtig schätzen: lieber zu wenig als zu viel (−10 %, auf 5 kcal abgerundet).
+// Fußball: ein normales Training (90 Min.) = 779 kcal, anteilig nach Dauer, nie höher. Werte von der Apple Watch werden unverändert übernommen.
+const FOOTBALL=779,isFoot=n=>/fu(ß|ss)ball|futsal|kicken/i.test(n||"");
+const calc=(met,min,name)=>{const w=weight(),h=min/60,dn=x=>Math.max(0,Math.floor(x/5)*5);
+  if(isFoot(name)){const k=Math.floor(FOOTBALL*min/90*Math.min(1,met/((SP.find(x=>x[0]===name)||[0,met])[1]||met)));return{kcal:k,net:dn(Math.max(0,k-w*h))}}
+  return{kcal:dn(met*w*h*.9),net:dn(Math.max(0,met-1)*w*h*.9)}};
 
 const css=document.createElement("style");css.textContent=`
 #spCard .spres{display:flex;flex-direction:column;gap:4px;margin-top:8px}
@@ -52,7 +57,7 @@ function render(){
   const res=search(q),mode=!!get("track.sportMode",false),g=(get("track.profile",{})||{}).goal,f=g==="lose"||g==="cut"?.75:1;
   let selHtml="";
   if(sel){
-    const met=sel.own?INT[ownInt][1]:sel.met*LVL[lvl][1],c=calc(met,min);
+    const met=sel.own?INT[ownInt][1]:sel.met*LVL[lvl][1],c=calc(met,min,sel.own?"":sel.name);
     selHtml=`<div class="spsel"><b>${esc(sel.name)}</b>
      <div class="row"><div><label for="spMin">Dauer (Minuten)</label><input id="spMin" type="number" inputmode="numeric" min="1" value="${min}"></div></div>
      <label style="margin-top:10px">Wie anstrengend?</label>
@@ -72,18 +77,18 @@ function render(){
 }
 card.addEventListener("input",e=>{
   if(e.target.id==="spQ"){q=e.target.value;const pos=e.target.selectionStart;render();const i=$("spQ");if(i){i.focus();try{i.setSelectionRange(pos,pos)}catch(_){}}}
-  if(e.target.id==="spMin"){min=Math.max(1,Math.min(600,num(e.target.value)||0));const kc=card.querySelector(".spsel p b");if(kc&&sel){const met=sel.own?INT[ownInt][1]:sel.met*LVL[lvl][1];kc.textContent=int(calc(met,min).kcal)+" kcal"}}
+  if(e.target.id==="spMin"){min=Math.max(1,Math.min(600,num(e.target.value)||0));const kc=card.querySelector(".spsel p b");if(kc&&sel){const met=sel.own?INT[ownInt][1]:sel.met*LVL[lvl][1];kc.textContent=int(calc(met,min,sel.own?"":sel.name).kcal)+" kcal"}}
 });
 card.addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;
-  if(b.dataset.sp){const s=SP.find(x=>x[0]===b.dataset.sp);sel={name:s[0],met:s[1]};lvl=1;msg=""}
+  if(b.dataset.sp){const s=SP.find(x=>x[0]===b.dataset.sp);sel={name:s[0],met:s[1]};lvl=1;msg="";if(isFoot(s[0]))min=90}
   else if(b.dataset.own){sel={name:q.trim(),own:true};ownInt=1;msg=""}
   else if(b.dataset.lv!=null){lvl=+b.dataset.lv}
   else if(b.dataset.oi!=null){ownInt=+b.dataset.oi}
   else if(b.dataset.cancel){sel=null}
   else if(b.dataset.save){
     min=Math.max(1,num(($("spMin")||{}).value)||min);
-    const met=Math.round((sel.own?INT[ownInt][1]:sel.met*LVL[lvl][1])*10)/10,c=calc(met,min),inHealth=!!($("spHealth")||{}).checked;
+    const met=Math.round((sel.own?INT[ownInt][1]:sel.met*LVL[lvl][1])*10)/10,c=calc(met,min,sel.own?"":sel.name),inHealth=!!($("spHealth")||{}).checked;
     const W=get("track.workouts",[])||[];
     W.push({id:"w"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),date:curDay(),type:sel.name,min,kcal:c.kcal,net:c.net,met,intensity:sel.own?INT[ownInt][0]:LVL[lvl][0],inHealth,source:"manuell",createdAt:Date.now()});
     put("track.workouts",W);

@@ -30,7 +30,7 @@ function render(){
   const d=today(),a=(get("track.activity",{})||{})[d]||{},p=get("track.profile",{})||{};
   const B=(get("track.body",[])||[]).filter(x=>num(x.kg)>0).sort((x,y)=>String(x.date).localeCompare(String(y.date)));
   const w=num(B.length&&B[B.length-1].kg)||num(p.wgt)||75,h=num(p.hgt)||175,st=num(a.steps);
-  const km=num(a.km)||(st?Math.round(st*h*(p.sex==="w"?.413:.415)/1000)/100:0),kc=num(a.active)||(st?Math.round(st*.04*w/70):0);
+  const km=num(a.km)||(st?Math.round(st*h*(p.sex==="w"?.413:.415)/1000)/100:0),kc=num(a.active)||(st?Math.round(st*.035*w/70):0);
   const estKm=!num(a.km)&&st>0,estKc=!num(a.active)&&st>0;
   const W=(get("track.workouts",[])||[]).filter(x=>x.date===d);
   const src=a.src==="Apple Health"?"aus Apple Health":(st||kc)?"selbst eingetragen":"";
