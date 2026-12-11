@@ -11,8 +11,8 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.json">
 <link href="fonts/fonts.css" rel="stylesheet">
-<script src="cloud-config.js?v=1211g"></script>
-<script src="cloud.js?v=1211g"></script>
+<script src="cloud-config.js?v=1211h"></script>
+<script src="cloud.js?v=1211h"></script>
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#f7f4f1,#16141a);--card:light-dark(#ffffff,#211e25);--ink:light-dark(#1f1b22,#eeeaec);
@@ -366,10 +366,10 @@ details{margin-top:12px;font-size:14px;color:var(--mute)}
   <button data-v="need">Mein Bedarf</button>
 </nav>
 
-<script src="vendor/zxing-library.min.js?v=1211g"></script>
-<script src="fastfood.js?v=1211g"></script>
-<script src="meals.js?v=1211g"></script>
-<script src="foods.js?v=1211g"></script>
+<script src="vendor/zxing-library.min.js?v=1211h"></script>
+<script src="fastfood.js?v=1211h"></script>
+<script src="meals.js?v=1211h"></script>
+<script src="foods.js?v=1211h"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -756,9 +756,11 @@ function moveRender(d,eaten){
 document.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b)return;view("need");$("actDate").value=b.dataset.act;loadAct();$("actSteps").scrollIntoView({behavior:"smooth",block:"center"})});
 function sportBonus(d){
   if(!store.get("track.sportMode",false))return 0;
-  const a=store.get("track.activity",{})[d];if(!a)return 0;
+  const a=store.get("track.activity",{})[d]||{};
+  // selbst eingetragener Sport (workout.js): nur was nicht schon in Apple Health steckt, nur der Teil über dem Grundumsatz
+  const man=(store.get("track.workouts",[])||[]).filter(w=>w&&w.date===d&&w.source==="manuell"&&!w.inHealth).reduce((s,w)=>s+num(w.net),0);
   const g=(store.get("track.profile",{})||{}).goal;
-  return Math.round(num(a.active)*(g==="lose"||g==="cut"?.75:1));
+  return Math.round((num(a.active)+man)*(g==="lose"||g==="cut"?.75:1));
 }
 function judge(c){
   const {bmr,tdee,w,sex,goal}=ctx,min=sex==="w"?1200:1500,diff=c-tdee,pct=diff/tdee,wk=diff*7/7700,wkTxt=fmt(Math.abs(wk))+" kg pro Woche";
@@ -919,16 +921,18 @@ window.addEventListener("track:view",e=>{if(e.detail==="diary")renderStrip()});
 $("day").value=today();resetForm();need();healthHash();renderQuick();setDish(dish,true);renderStrip();$("ver").textContent="Version 11.12.2026 b";
 }
 </script>
-<script src="body.js?v=1211g"></script>
-<script src="habits.js?v=1211g"></script>
-<script src="coach.js?v=1211g"></script>
-<script src="mood.js?v=1211g"></script>
-<script src="health.js?v=1211g"></script>
-<script src="askclaude.js?v=1211g"></script>
-<script src="extras.js?v=1211g"></script>
-<script src="game.js?v=1211g"></script>
-<script src="health-native.js?v=1211g"></script>
-<script src="home.js?v=1211g"></script>
-<script src="nav.js?v=1211g"></script>
+<script src="body.js?v=1211h"></script>
+<script src="habits.js?v=1211h"></script>
+<script src="coach.js?v=1211h"></script>
+<script src="mood.js?v=1211h"></script>
+<script src="health.js?v=1211h"></script>
+<script src="sports.js?v=1211h"></script>
+<script src="workout.js?v=1211h"></script>
+<script src="askclaude.js?v=1211h"></script>
+<script src="extras.js?v=1211h"></script>
+<script src="game.js?v=1211h"></script>
+<script src="health-native.js?v=1211h"></script>
+<script src="home.js?v=1211h"></script>
+<script src="nav.js?v=1211h"></script>
 </body>
 </html>
