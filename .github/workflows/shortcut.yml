@@ -1,0 +1,19 @@
+name: Kurzbefehl signieren (Test)
+on:
+  push:
+    branches: [shortcut-sign]
+jobs:
+  sign:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sw_vers; which shortcuts; shortcuts help sign || true
+      - run: shortcuts sign --mode anyone --input shortcut/test.plist --output signed-anyone.shortcut; ls -la signed* || true
+        continue-on-error: true
+      - run: shortcuts sign --mode people-who-know-me --input shortcut/test.plist --output signed-people.shortcut; ls -la signed* || true
+        continue-on-error: true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: signed
+          path: signed-*.shortcut
+          if-no-files-found: warn
