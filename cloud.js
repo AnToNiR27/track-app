@@ -31,7 +31,7 @@ Storage.prototype.removeItem=function(k){
 };
 const localKeys=()=>Object.keys(LS).filter(synced);
 
-if(!ON){window.NuvioCloud={enabled:false};document.addEventListener("DOMContentLoaded",()=>render());}
+if(!ON){document.addEventListener("DOMContentLoaded",()=>render());}
 
 /* ---------- Supabase laden (nur wenn eingerichtet) ---------- */
 let sb=null,user=null,syncing=null,recovery=false,lastErr="";
@@ -46,7 +46,7 @@ async function init(){
     const nu=session&&session.user||null;const was=user&&user.id;user=nu;
     if(ev==="PASSWORD_RECOVERY")recovery=true;
     setTimeout(()=>{
-      render();
+      render();window.dispatchEvent(new CustomEvent("nuvio:auth",{detail:{user:!!user,ev}}));
       if(user&&(ev==="SIGNED_IN"||ev==="INITIAL_SESSION")&&was!==user.id)sync("start");
     },0);
   });
@@ -111,6 +111,7 @@ function sync(why){
       rawSet.call(LS,LAST,new Date().toISOString());lastErr="";
     }catch(e){lastErr=navigator.onLine===false?"Offline. Der Abgleich läuft, sobald du wieder Internet hast.":"Abgleich fehlgeschlagen. Die App versucht es später noch einmal.";console.warn("Nuvio Sync",e)}
     syncing=null;render();
+    window.dispatchEvent(new CustomEvent("nuvio:synced",{detail:{changedLocal,why,ok:!lastErr}}));
     if(changedLocal)afterRemote(why);
     return changedLocal;
   })();
@@ -140,11 +141,11 @@ let mode="login",msg="";
 const G='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#4285F4" d="M22.6 12.2c0-.8-.1-1.5-.2-2.2H12v4.2h5.9a5 5 0 0 1-2.2 3.3v2.7h3.6c2-1.9 3.3-4.7 3.3-8z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.8c-1 .7-2.2 1.1-3.7 1.1-2.9 0-5.3-1.9-6.2-4.5H2.1v2.8A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.8 14.1a6.6 6.6 0 0 1 0-4.2V7.1H2.1a11 11 0 0 0 0 9.8z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3 .6 4.2 1.6l3.1-3.1A11 11 0 0 0 2.1 7.1l3.7 2.8C6.7 7.3 9.1 5.4 12 5.4z"/></svg>';
 const A='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M16.4 12.6c0-2.5 2-3.7 2.1-3.8a4.6 4.6 0 0 0-3.6-2c-1.5-.2-3 .9-3.8.9-.8 0-2-.9-3.3-.9a5 5 0 0 0-4.2 2.6c-1.8 3.1-.5 7.7 1.3 10.2.8 1.2 1.8 2.6 3.1 2.6 1.3-.1 1.7-.8 3.3-.8 1.5 0 1.9.8 3.3.8 1.4 0 2.2-1.3 3-2.5a10 10 0 0 0 1.4-2.8 4.3 4.3 0 0 1-2.6-4.3zM14 5.3A4.3 4.3 0 0 0 15 2a4.4 4.4 0 0 0-2.9 1.5 4.1 4.1 0 0 0-1 3.1A3.6 3.6 0 0 0 14 5.3z"/></svg>';
 function css(){if(document.getElementById("cloudCss"))return;const s=document.createElement("style");s.id="cloudCss";s.textContent=`
-#cloudCard .oauth{display:grid;gap:8px;margin:10px 0 4px}#cloudCard .oauth button{display:flex;align-items:center;justify-content:center;gap:10px;min-height:46px}
-#cloudCard .apple{background:#000;color:#fff;border-color:#000}
-#cloudCard .or{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:13px;margin:12px 0 8px}#cloudCard .or:before,#cloudCard .or:after{content:"";flex:1;height:1px;background:var(--line)}
-#cloudCard form{display:grid;gap:8px}#cloudCard input{margin:0}
-#cloudCard .lnk{background:none;border:0;color:var(--blue);padding:0;min-height:32px;text-decoration:underline;font-size:14px}
+.nvauth .oauth{display:grid;gap:8px;margin:10px 0 4px}.nvauth .oauth button{display:flex;align-items:center;justify-content:center;gap:10px;min-height:46px}
+.nvauth .apple{background:#000;color:#fff;border-color:#000}
+.nvauth .or{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:13px;margin:12px 0 8px}.nvauth .or:before,.nvauth .or:after{content:"";flex:1;height:1px;background:var(--line)}
+.nvauth form{display:grid;gap:8px}.nvauth input{margin:0}
+.nvauth .lnk,#cloudCard .lnk{background:none;border:0;color:var(--blue);padding:0;min-height:32px;text-decoration:underline;font-size:14px}
 #cloudCard .who{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;margin:8px 0}
 #cloudCard .dot{width:10px;height:10px;border-radius:50%;background:#2f9e5b;flex:none}#cloudCard .dot.off{background:#c98a1a}
 #cloudCard .danger{color:#b3261e;border-color:color-mix(in srgb,#b3261e 40%,var(--line))}`;document.head.appendChild(s)}
@@ -179,25 +180,34 @@ function render(){
     c.querySelector("#cfDel").onclick=e=>{const b=e.target;if(b.dataset.sure)delAccount();else{b.dataset.sure=1;b.textContent="Wirklich? Konto und Cloud-Daten werden endgültig gelöscht";b.classList.add("pri")}};
     return;
   }
-  const oauth=!native()&&(CFG.google||CFG.apple);
-  h+=`<p class="hint" style="margin-top:0">Melde dich an, damit deine Daten sicher gespeichert und auf all deinen Geräten gleich sind. Freiwillig und kostenlos. Ohne Konto funktioniert die App wie bisher. Was schon auf diesem Gerät ist, wird übernommen.</p>`;
+  h+=`<p class="hint" style="margin-top:0">Melde dich an, damit deine Daten sicher gespeichert und auf all deinen Geräten gleich sind. Freiwillig und kostenlos. Ohne Konto funktioniert die App wie bisher. Was schon auf diesem Gerät ist, wird übernommen.</p>${msg?`<div class="msg">${esc(msg)}</div>`:""}<div class="nvauth" id="cfAuth"></div>`;
+  c.innerHTML=h;authForm(c.querySelector("#cfAuth"));
+}
+/* Anmeldeformular, auch für den ersten Start (extras.js). o.mode: "login" oder "signup" */
+function authForm(c,o){
+  o=o||{};css();c.classList.add("nvauth");
+  const st=c._st||(c._st={mode:o.mode||"login",msg:""});
+  const again=()=>authForm(c,o);
+  if(!ON){c.innerHTML="";return}
+  if(!sb){c.innerHTML=`<p class="hint">${esc(lastErr||"Anmeldung wird geladen …")}</p>`;if(!lastErr)setTimeout(again,400);return}
+  const mode=st.mode,oauth=!native()&&(CFG.google||CFG.apple);let h="";
   if(oauth)h+=`<div class="oauth">${CFG.apple?`<button class="apple" data-p="apple">${A}Mit Apple anmelden</button>`:""}${CFG.google?`<button data-p="google">${G}Mit Google anmelden</button>`:""}</div><div class="or">oder mit E-Mail</div>`;
-  if(mode==="reset")h+=`<form id="cfForm"><input type="email" id="cfMail" autocomplete="email" placeholder="E-Mail-Adresse" required><button class="pri">Link zum Zurücksetzen schicken</button></form><button class="lnk" data-m="login">Zurück zur Anmeldung</button>`;
-  else h+=`<form id="cfForm"><input type="email" id="cfMail" autocomplete="email" placeholder="E-Mail-Adresse" required><input type="password" id="cfPass" autocomplete="${mode==="signup"?"new-password":"current-password"}" placeholder="${mode==="signup"?"Passwort (mind. 8 Zeichen)":"Passwort"}" minlength="${mode==="signup"?8:1}" required><button class="pri">${mode==="signup"?"Konto erstellen":"Anmelden"}</button></form>
-    <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px"><button class="lnk" data-m="${mode==="signup"?"login":"signup"}">${mode==="signup"?"Schon ein Konto? Anmelden":"Noch kein Konto? Registrieren"}</button>${mode==="login"?'<button class="lnk" data-m="reset">Passwort vergessen?</button>':""}</div>`;
-  h+=`<div class="msg" id="cfMsg">${esc(msg||lastErr)}</div><p class="hint">Mit der Anmeldung werden deine App-Daten verschlüsselt übertragen und auf einem Server in der EU gespeichert. Mehr dazu unter Datenschutz.</p>`;
+  if(mode==="reset")h+=`<form class="cfForm"><input type="email" class="cfMail" autocomplete="email" placeholder="E-Mail-Adresse" required><button class="pri">Link zum Zurücksetzen schicken</button></form><button class="lnk" data-m="login">Zurück zur Anmeldung</button>`;
+  else h+=`<form class="cfForm"><input type="email" class="cfMail" autocomplete="email" placeholder="E-Mail-Adresse" required><input type="password" class="cfPass" autocomplete="${mode==="signup"?"new-password":"current-password"}" placeholder="${mode==="signup"?"Passwort (mind. 8 Zeichen)":"Passwort"}" minlength="${mode==="signup"?8:1}" required><button class="pri">${mode==="signup"?"Konto erstellen":"Anmelden"}</button></form>
+    <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px">${o.noToggle?"<span></span>":`<button class="lnk" data-m="${mode==="signup"?"login":"signup"}">${mode==="signup"?"Schon ein Konto? Anmelden":"Noch kein Konto? Registrieren"}</button>`}${mode==="login"?'<button class="lnk" data-m="reset">Passwort vergessen?</button>':""}</div>`;
+  h+=`<div class="msg cfMsg" id="${c.id==="cfAuth"?"cfMsg":""}">${esc(st.msg||lastErr)}</div><p class="hint">Mit der Anmeldung werden deine App-Daten verschlüsselt übertragen und auf einem Server in der EU gespeichert. Mehr dazu unter Datenschutz.</p>`;
   c.innerHTML=h;
-  c.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{mode=b.dataset.m;msg="";render()});
-  c.querySelectorAll("[data-p]").forEach(b=>b.onclick=async()=>{const {error}=await sb.auth.signInWithOAuth({provider:b.dataset.p,options:{redirectTo:back()}});if(error){msg="Das hat nicht geklappt: "+error.message;render()}});
-  c.querySelector("#cfForm").onsubmit=async e=>{
-    e.preventDefault();const mail=c.querySelector("#cfMail").value.trim(),pw=c.querySelector("#cfPass")&&c.querySelector("#cfPass").value;
-    const btn=c.querySelector("#cfForm button");btn.disabled=true;let r;
+  c.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{st.mode=b.dataset.m;st.msg="";again()});
+  c.querySelectorAll("[data-p]").forEach(b=>b.onclick=async()=>{const {error}=await sb.auth.signInWithOAuth({provider:b.dataset.p,options:{redirectTo:back()}});if(error){st.msg="Das hat nicht geklappt: "+error.message;again()}});
+  c.querySelector(".cfForm").onsubmit=async e=>{
+    e.preventDefault();const mail=c.querySelector(".cfMail").value.trim(),pw=c.querySelector(".cfPass")&&c.querySelector(".cfPass").value;
+    const btn=c.querySelector(".cfForm button");btn.disabled=true;btn.textContent="Einen Moment …";let r;
     try{
-      if(mode==="reset"){r=await sb.auth.resetPasswordForEmail(mail,{redirectTo:back()});msg=r.error?fmt(r.error):"Wenn es ein Konto mit dieser E-Mail gibt, kommt gleich eine Mail mit einem Link.";}
-      else if(mode==="signup"){r=await sb.auth.signUp({email:mail,password:pw,options:{emailRedirectTo:back()}});msg=r.error?fmt(r.error):(r.data.session?"":"Fast fertig: Wir haben dir eine Mail geschickt. Tipp auf den Link darin, dann bist du angemeldet.");}
-      else{r=await sb.auth.signInWithPassword({email:mail,password:pw});msg=r.error?fmt(r.error):"";}
-    }catch(err){msg="Keine Verbindung. Bitte später nochmal versuchen."}
-    render();
+      if(mode==="reset"){r=await sb.auth.resetPasswordForEmail(mail,{redirectTo:back()});st.msg=r.error?fmt(r.error):"Wenn es ein Konto mit dieser E-Mail gibt, kommt gleich eine Mail mit einem Link.";}
+      else if(mode==="signup"){r=await sb.auth.signUp({email:mail,password:pw,options:{emailRedirectTo:back()}});st.msg=r.error?fmt(r.error):(r.data.session?"":"Fast fertig: Wir haben dir eine Mail geschickt. Tipp auf den Link darin, dann bist du angemeldet.");}
+      else{r=await sb.auth.signInWithPassword({email:mail,password:pw});st.msg=r.error?fmt(r.error):"";}
+    }catch(err){st.msg="Keine Verbindung. Bitte später nochmal versuchen."}
+    if(!user||st.msg)again();
   };
 }
 function fmt(e){const m=String(e&&e.message||"");
@@ -222,5 +232,7 @@ async function delAccount(){
   msg="Dein Konto und deine Cloud-Daten sind gelöscht. Die Daten auf diesem Gerät sind noch da.";render();
 }
 document.addEventListener("DOMContentLoaded",()=>render());
-window.NuvioCloud={enabled:ON,sync:()=>sync("manual"),get user(){return user}};
+window.NuvioCloud={enabled:ON,sync:()=>sync("manual"),authForm,get user(){return user},get ready(){return !!sb},
+  // Beim Start schon angemeldet (gespeicherte Sitzung oder Rückkehr von Google/Apple)?
+  maybeSignedIn:()=>ON&&(!!rawGet.call(LS,"nuviosync.auth")||/access_token=|[?&]code=/.test(location.hash+location.search))};
 })();

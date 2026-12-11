@@ -190,7 +190,7 @@ const STEPS=[
  {t:"Zielgewicht",p:"Optional. Wenn du willst, rechnet die App aus, wie lange es dauert oder was du für deinen Zeitraum brauchst.",f:[["tw","Zielgewicht (kg)",null,"number","optional"],["wk","In wie vielen Wochen?",null,"number","optional"]]}];
 let st=0;const ans={};
 function obShow(){
-  let ov=$("ob");if(!ov){ov=document.createElement("div");ov.id="ob";ov.setAttribute("role","dialog");ov.setAttribute("aria-label","Einrichtung");document.body.appendChild(ov)}
+  const ov=obOverlay();
   const S=STEPS[st];
   ov.innerHTML=`<div class="in"><div class="dots">${STEPS.map((_,i)=>`<i class="${i<=st?"on":""}"></i>`).join("")}</div><h1>${esc(S.t)}</h1><p>${esc(S.p)}</p>
   ${S.f.map(([k,l,opts,type,ph])=>opts?`${l?`<label style="margin-top:12px">${esc(l)}</label>`:""}<div class="opt" data-k="${k}">${opts.map(o=>`<button data-v="${esc(o[0])}" aria-pressed="${String(ans[k])===o[0]}"><b>${esc(o[1])}</b>${o[2]?`<small>${esc(o[2])}</small>`:""}</button>`).join("")}</div>`
@@ -216,10 +216,41 @@ function obFinish(){
   const k=($("oK")&&$("oK").textContent)||"";obClose();
   if(window.TrackApp)TrackApp.view("need");
 }
-function obClose(){put("track.onboarded",1);const ov=$("ob");if(ov)ov.remove()}
+function obClose(){obStage="";put("track.onboarded",1);const ov=$("ob");if(ov)ov.remove()}
 $("obAgain").onclick=()=>{const p=get("track.profile",{})||{};Object.assign(ans,p);st=0;obShow()};
-if(!get("track.onboarded",0)){
+/* Erster Start: zuerst Anmelden (wer schon ein Konto hat, bekommt seine Daten und überspringt die Einrichtung) */
+const NC=()=>window.NuvioCloud&&window.NuvioCloud.enabled?window.NuvioCloud:null;
+function obOverlay(){let ov=$("ob");if(!ov){ov=document.createElement("div");ov.id="ob";ov.setAttribute("role","dialog");ov.setAttribute("aria-label","Einrichtung");document.body.appendChild(ov)}return ov}
+function obDone(){return !!get("track.onboarded",0)||!!num((get("track.profile",{})||{}).wgt)}
+let obStage="";
+function obLoading(){
+  obStage="loading";const ov=obOverlay();
+  ov.innerHTML=`<div class="in"><h1>Willkommen zurück!</h1><p>Deine Daten werden geladen …</p><div class="nav2"><button id="obNoAcc">Ohne Konto weiter</button></div></div>`;
+  $("obNoAcc").onclick=obStart;
+}
+function obLogin(mode){
+  obStage="login";const ov=obOverlay(),cl=NC();
+  ov.innerHTML=`<div class="in"><h1>Willkommen bei Nuvio</h1><p>Mit einem Konto sind deine Daten gesichert und auf all deinen Geräten gleich. Hast du schon eins, melde dich an, dann ist alles sofort da.</p>
+  <div class="opt" style="grid-template-columns:1fr 1fr;margin-bottom:6px"><button data-am="login" aria-pressed="${mode==="login"}"><b>Ich habe ein Konto</b></button><button data-am="signup" aria-pressed="${mode==="signup"}"><b>Ich bin neu</b></button></div>
+  <div id="obAuth"></div>
+  <div class="nav2" style="margin-top:14px"><button id="obNoAcc" style="flex:1">Ohne Konto weiter</button></div>
+  <p style="font-size:12.5px;color:var(--mute);margin:12px 0 0;line-height:1.5">Ohne Konto bleiben deine Daten nur auf diesem Gerät. Anmelden kannst du dich auch später unter „Mehr“.</p></div>`;
+  const box=$("obAuth");box._st={mode,msg:""};cl.authForm(box,{noToggle:true});
+  ov.querySelectorAll("[data-am]").forEach(b=>b.onclick=()=>obLogin(b.dataset.am));
+  $("obNoAcc").onclick=obStart;
+}
+function obStart(){obStage="setup";st=0;obShow()}
+function obAfterAuth(){
+  // Konto hat schon Daten: Einrichtung überspringen. Neues Konto: weiter mit der Einrichtung.
+  if(obStage!=="login"&&obStage!=="loading")return;
+  if(obDone()){put("track.onboarded",1);obStage="";const ov=$("ob");if(ov)ov.remove();if(window.TrackApp)TrackApp.view("home");}
+  else obStart();
+}
+window.addEventListener("nuvio:synced",e=>{if(e.detail&&e.detail.changedLocal&&(e.detail.why==="start"||e.detail.why==="visible"))return;obAfterAuth()});
+window.addEventListener("nuvio:auth",e=>{if(obStage==="loading"&&e.detail&&!e.detail.user)obLogin("login")});
+if(!obDone()){
   if((get("track.entries",[])||[]).length)put("track.onboarded",1);
+  else if(NC()&&!NC().user){if(NC().maybeSignedIn())obLoading();else obLogin("login")}
   else obShow();
 }
 if("serviceWorker" in navigator&&location.protocol==="https:")window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
