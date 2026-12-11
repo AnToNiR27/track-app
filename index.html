@@ -11,8 +11,8 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.json">
 <link href="fonts/fonts.css" rel="stylesheet">
-<script src="cloud-config.js?v=1211n"></script>
-<script src="cloud.js?v=1211n"></script>
+<script src="cloud-config.js?v=1211o"></script>
+<script src="cloud.js?v=1211o"></script>
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#f7f4f1,#16141a);--card:light-dark(#ffffff,#211e25);--ink:light-dark(#1f1b22,#eeeaec);
@@ -319,6 +319,12 @@ details{margin-top:12px;font-size:14px;color:var(--mute)}
       <option value="1.725">Sehr aktiv (6–7× Sport pro Woche)</option>
       <option value="1.9">Extrem aktiv (körperliche Arbeit + Training)</option>
     </select></div></div>
+    <details class="more" id="condBox" style="margin-top:12px"><summary>Erkrankungen und Medikamente (optional)</summary>
+      <p class="hint" style="margin-top:6px">Manche Erkrankungen und Medikamente verändern den Kalorienverbrauch. Die App rechnet dann vorsichtig, also eher etwas weniger.</p>
+      <div id="condList" style="display:grid;gap:6px"><label style="display:flex;gap:10px;align-items:center;font-size:15px;color:var(--ink)"><input type="checkbox" name="cond" value="hypo_u" style="width:20px;height:20px;flex:none"> Schilddrüsen-Unterfunktion, unbehandelt</label><label style="display:flex;gap:10px;align-items:center;font-size:15px;color:var(--ink)"><input type="checkbox" name="cond" value="hypo_t" style="width:20px;height:20px;flex:none"> Schilddrüsen-Unterfunktion, gut eingestellt (Tabletten)</label><label style="display:flex;gap:10px;align-items:center;font-size:15px;color:var(--ink)"><input type="checkbox" name="cond" value="hyper_u" style="width:20px;height:20px;flex:none"> Schilddrüsen-Überfunktion, unbehandelt</label><label style="display:flex;gap:10px;align-items:center;font-size:15px;color:var(--ink)"><input type="checkbox" name="cond" value="hyper_t" style="width:20px;height:20px;flex:none"> Schilddrüsen-Überfunktion, behandelt</label><label style="display:flex;gap:10px;align-items:center;font-size:15px;color:var(--ink)"><input type="checkbox" name="cond" value="pcos" style="width:20px;height:20px;flex:none"> PCOS</label><label style="display:flex;gap:10px;align-items:center;font-size:15px;color:var(--ink)"><input type="checkbox" name="cond" value="meno" style="width:20px;height:20px;flex:none"> Wechseljahre</label><label style="display:flex;gap:10px;align-items:center;font-size:15px;color:var(--ink)"><input type="checkbox" name="cond" value="diab" style="width:20px;height:20px;flex:none"> Diabetes (Typ 1 oder 2)</label><label style="display:flex;gap:10px;align-items:center;font-size:15px;color:var(--ink)"><input type="checkbox" name="cond" value="beta" style="width:20px;height:20px;flex:none"> Betablocker</label><label style="display:flex;gap:10px;align-items:center;font-size:15px;color:var(--ink)"><input type="checkbox" name="cond" value="cort" style="width:20px;height:20px;flex:none"> Kortison als Dauertherapie</label><label style="display:flex;gap:10px;align-items:center;font-size:15px;color:var(--ink)"><input type="checkbox" name="cond" value="psy" style="width:20px;height:20px;flex:none"> Antidepressiva oder Neuroleptika</label></div>
+      <p class="hint" id="condNote" style="margin-top:8px"></p>
+      <p class="hint" style="margin-top:6px">Ersetzt keine ärztliche Beratung. Die Angaben bleiben auf deinem Gerät bzw. in deinem eigenen Konto.</p>
+    </details>
     <h2 style="margin-top:20px">Dein Ziel</h2>
     <div class="goals" id="goals"></div>
     <div class="row" id="paceRow"><div><label for="pace">Wie schnell?</label><select id="pace"><option value="0.25">0,25 kg pro Woche (sanft)</option><option value="0.4" selected>0,4 kg pro Woche (empfohlen)</option><option value="0.5">0,5 kg pro Woche</option><option value="0.75">0,75 kg pro Woche (sportlich)</option><option value="1">1 kg pro Woche (sehr schnell)</option></select><small class="hint" id="paceHint" style="display:block;margin-top:4px"></small></div></div>
@@ -373,10 +379,10 @@ details{margin-top:12px;font-size:14px;color:var(--mute)}
   <button data-v="need">Mein Bedarf</button>
 </nav>
 
-<script src="vendor/zxing-library.min.js?v=1211n"></script>
-<script src="fastfood.js?v=1211n"></script>
-<script src="meals.js?v=1211n"></script>
-<script src="foods.js?v=1211n"></script>
+<script src="vendor/zxing-library.min.js?v=1211o"></script>
+<script src="fastfood.js?v=1211o"></script>
+<script src="meals.js?v=1211o"></script>
+<script src="foods.js?v=1211o"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -704,14 +710,26 @@ const prof=store.get("track.profile",null);
 if(prof){PF.forEach(k=>{if(prof[k]!=null)$(k).value=prof[k]})}
 (document.querySelector(`input[name=goal][value="${prof&&prof.goal||"hold"}"]`)||document.querySelector("input[name=goal]")).checked=true;
 let target=0;
+// Erkrankungen/Medikamente: vorsichtige Anpassung des Verbrauchs (nie nach oben). Werte nach Studienlage grob, lieber etwas zu niedrig.
+const COND={hypo_u:[.9,"Unbehandelte Unterfunktion senkt den Grundumsatz, meist um 5–15 %. Die App rechnet 10 % weniger. Bitte ärztlich abklären, mit Tabletten normalisiert sich das meist."],
+ hypo_t:[.98,"Gut eingestellt ist der Verbrauch fast normal. Die App rechnet vorsichtshalber 2 % weniger."],
+ hyper_u:[1,"Eine Überfunktion erhöht den Verbrauch, die App rechnet aber bewusst nicht mehr. Ungewollter Gewichtsverlust, Herzrasen oder Zittern bitte ärztlich behandeln lassen."],
+ hyper_t:[1,"Behandelt ist der Verbrauch normal. Keine Änderung."],
+ pcos:[.97,"Bei PCOS ist der Verbrauch laut Studien gleich oder etwas niedriger. Die App rechnet 3 % weniger."],
+ meno:[.97,"In den Wechseljahren sinkt der Verbrauch etwas (weniger Muskelmasse). Die App rechnet 3 % weniger."],
+ diab:[1,"Diabetes ändert den Verbrauch kaum. Mit Insulin oder Sulfonylharnstoffen: Diät und mehr Sport nur nach Absprache, sonst droht Unterzucker."],
+ beta:[.97,"Betablocker senken den Verbrauch leicht. Die App rechnet 3 % weniger."],
+ cort:[1,"Kortison ändert den Verbrauch kaum, macht aber oft mehr Hunger und Wassereinlagerungen. Keine Änderung, aber achte auf Heißhunger."],
+ psy:[1,"Manche dieser Medikamente machen mehr Appetit. Der Verbrauch ändert sich kaum. Keine Änderung."]};
+function condFactor(list){let f=1;const t=[];list.forEach(k=>{const c=COND[k];if(c){f*=c[0];t.push(c[1])}});f=Math.max(.85,Math.min(1,f));return{f,t}}
 function need(){
-  const p={};PF.forEach(k=>p[k]=$(k).value);p.goal=(document.querySelector("input[name=goal]:checked")||{}).value||"hold";store.set("track.profile",p);
+  const p={};PF.forEach(k=>p[k]=$(k).value);p.goal=(document.querySelector("input[name=goal]:checked")||{}).value||"hold";p.cond=[...document.querySelectorAll("input[name=cond]:checked")].map(x=>x.value);store.set("track.profile",p);
   const sport=!!store.get("track.sportMode",false);$("pal").disabled=sport;
   const w=num(p.wgt),h=num(p.hgt),a=num(p.age),bf=num(p.bf),pal=sport?1.2:(num(p.pal)||1.2);
   if(!w||!h||!a){$("oK").textContent="–";ctx=null;return}
   const bmr=bf>0&&bf<60?370+21.6*w*(1-bf/100):10*w+6.25*h-5*a+(p.sex==="w"?-161:5);
   if(p.goal==="gain"&&num(p.pace)>.5){p.pace="0.4";$("pace").value="0.4";store.set("track.profile",p)}
-  const tdee=bmr*pal,G=GOALS.find(g=>g.id===p.goal),pc=num(p.pace)||.4;
+  const CF=condFactor(p.cond||[]),tdee=bmr*pal*CF.f,G=GOALS.find(g=>g.id===p.goal),pc=num(p.pace)||.4;$("condNote").textContent=CF.t.join(" ")+(CF.f<1?" Zusammen: "+Math.round((1-CF.f)*100)+" % weniger Verbrauch eingerechnet.":"");
   {const showP=(p.goal==="lose"||p.goal==="gain")&&!(num(p.tw)&&num(p.wk)>0);$("paceRow").hidden=!showP;
    [...$("pace").options].forEach(o=>{o.hidden=p.goal==="gain"&&num(o.value)>.5});if(p.goal==="gain"&&pc>.5){$("pace").value="0.4"}
    const pct=pc/w*100,kd=Math.round(pc*1100);
@@ -813,7 +831,7 @@ function healthHash(){
 }
 window.addEventListener("hashchange",healthHash);
 window.addEventListener("track:activity",()=>{loadAct();showCur()});
-PF.forEach(k=>$(k).addEventListener("input",need));$("goals").addEventListener("change",need);
+PF.forEach(k=>$(k).addEventListener("input",need));{const pc0=(store.get("track.profile",{})||{}).cond||[];document.querySelectorAll("input[name=cond]").forEach(x=>{x.checked=pc0.includes(x.value);x.addEventListener("change",()=>{const T=["hypo_u","hypo_t","hyper_u","hyper_t"];if(x.checked&&T.includes(x.value))document.querySelectorAll("input[name=cond]").forEach(y=>{if(y!==x&&T.includes(y.value))y.checked=false});need()})});if(pc0.length)$("condBox").open=true}$("goals").addEventListener("change",need);
 $("useGoal").onclick=()=>{if(!target)return;store.set("track.goal",target);store.set("track.goalMode","auto");showCur()};
 
 /* ---------- Schnell eintragen: Zuletzt, Favoriten, Rezepte ---------- */
@@ -924,22 +942,22 @@ $("strip").onclick=e=>{
 $("undoBtn").onclick=()=>{if(!lastAdd)return;entries=entries.filter(x=>x.id!==lastAdd);save();render();renderQuick();renderStrip();lastAdd=null;$("undo").hidden=true};
 window.addEventListener("track:view",e=>{if(e.detail==="diary")renderStrip()});
 
-$("day").value=today();resetForm();need();healthHash();renderQuick();setDish(dish,true);renderStrip();$("ver").textContent="Version 11.12.2026 h";
+$("day").value=today();resetForm();need();healthHash();renderQuick();setDish(dish,true);renderStrip();$("ver").textContent="Version 11.12.2026 i";
 }
 </script>
-<script src="body.js?v=1211n"></script>
-<script src="habits.js?v=1211n"></script>
-<script src="coach.js?v=1211n"></script>
-<script src="mood.js?v=1211n"></script>
-<script src="health.js?v=1211n"></script>
-<script src="sports.js?v=1211n"></script>
-<script src="workout.js?v=1211n"></script>
-<script src="askclaude.js?v=1211n"></script>
-<script src="extras.js?v=1211n"></script>
-<script src="game.js?v=1211n"></script>
-<script src="health-native.js?v=1211n"></script>
-<script src="home.js?v=1211n"></script>
-<script src="bewegung.js?v=1211n"></script>
-<script src="nav.js?v=1211n"></script>
+<script src="body.js?v=1211o"></script>
+<script src="habits.js?v=1211o"></script>
+<script src="coach.js?v=1211o"></script>
+<script src="mood.js?v=1211o"></script>
+<script src="health.js?v=1211o"></script>
+<script src="sports.js?v=1211o"></script>
+<script src="workout.js?v=1211o"></script>
+<script src="askclaude.js?v=1211o"></script>
+<script src="extras.js?v=1211o"></script>
+<script src="game.js?v=1211o"></script>
+<script src="health-native.js?v=1211o"></script>
+<script src="home.js?v=1211o"></script>
+<script src="bewegung.js?v=1211o"></script>
+<script src="nav.js?v=1211o"></script>
 </body>
 </html>
