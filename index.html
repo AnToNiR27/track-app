@@ -368,6 +368,7 @@ details{margin-top:12px;font-size:14px;color:var(--mute)}
 <script src="vendor/zxing-library.min.js?v=1211f"></script>
 <script src="fastfood.js?v=1211f"></script>
 <script src="meals.js?v=1211f"></script>
+<script src="foods.js?v=1211f"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -385,7 +386,7 @@ const guessMeal=()=>{const h=new Date().getHours();return h<11?"Frühstück":h<1
 const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
 const BASIC=[["Apfel",52,.3,14,.2],["Banane",89,1.1,23,.3],["Haferflocken",372,13.5,58.7,7],["Vollmilch 3,5 %",64,3.3,4.8,3.6],["Magerquark",67,12,4,.2],["Ei (gekocht)",155,13,1.1,11],["Vollkornbrot",215,7,38,1.6],["Reis (gekocht)",130,2.7,28,.3],["Nudeln (gekocht)",158,5.8,31,.9],["Kartoffeln (gekocht)",77,2,17,.1],["Hähnchenbrust",110,23,0,1.5],["Lachs",208,20,0,13],["Rinderhack",250,26,0,17],["Gouda",356,25,0,28],["Butter",741,.7,.6,83],["Olivenöl",884,0,0,100],["Brokkoli",34,2.8,7,.4],["Avocado",160,2,8.5,14.7],["Mandeln",576,21,22,49]]
-  .map(f=>({name:f[0],kcal:f[1],p:f[2],c:f[3],f:f[4],src:"Grundliste"}));
+  .map(f=>({name:f[0],kcal:f[1],p:f[2],c:f[3],f:f[4],src:"Grundliste"})).concat((window.FOODS||[]).map(f=>({...f,src:"Grundliste"}))).filter((x,i,A)=>A.findIndex(y=>y.name===x.name)===i);
 const FF=(window.FASTFOOD||[]).map(f=>({name:f[0],grams:f[1],kcal:f[2]/f[1]*100,p:f[3]/f[1]*100,c:f[4]/f[1]*100,f:f[5]/f[1]*100,portion:f[1],src:"Fast-Food (ca.)"}));
 
 let entries=store.get("track.entries",[]),editId=null,source="manuell";
@@ -438,7 +439,7 @@ $("stores").innerHTML=["Alle"].concat(STORES.map(x=>x[0])).map((n,i)=>`<button d
 $("stores").onclick=e=>{const b=e.target.closest("button");if(!b)return;shop=b.dataset.s;$("stores").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));if($("q").value.trim())search()};
 $("npStore").innerHTML=['<option value="">–</option>'].concat(STORES.map(x=>`<option>${x[0]}</option>`),['<option>Anderer</option>']).join("");
 const lc=v=>String(v||"").toLowerCase();
-function inStore(o,st){if(!st)return true;const S=STORES.find(x=>x[0]===st);if(!S)return true;const t=lc(o.stores)+" | "+lc(o.brand);return S[1].some(k=>t.includes(k))}
+function inStore(o,st){if(!st)return true;const S=STORES.find(x=>x[0]===st);if(!S)return true;const t=lc(o.stores)+" | "+lc(o.brand);return S[1].some(k=>k.length<4?new RegExp("(^|[^a-z0-9äöü])"+k.replace(/[!.]/g,"\\$&")+"($|[^a-z0-9äöü])").test(t):t.includes(k))}
 function fromOff(p){
   const n=p.nutriments||{};let k=n["energy-kcal_100g"];if(k==null&&n.energy_100g!=null)k=n.energy_100g/4.184;
   const brand=p.brands?String(p.brands).split(",")[0].trim():"",nm=(p.product_name_de||p.product_name||"").trim();
@@ -476,14 +477,35 @@ async function byCode(code){
     }else openNew(code,"Dieses Produkt ist noch nicht in der Datenbank. Leg es einfach selbst an.");
   }catch(e){msg("Keine Verbindung zur Produktdatenbank. Bitte Internet prüfen.",true)}
 }
-async function searchOff(q,st){
-  const jobs=[];
-  jobs.push(fetch(`https://search.openfoodfacts.org/search?q=${encodeURIComponent(q)}&page_size=40&langs=de&fields=${FIELDS}`).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>(j.hits||[]).map(fromOff))
-    .catch(()=>fetch(`${OFF}/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=40&tagtype_0=countries&tag_contains_0=contains&tag_0=germany&fields=${FIELDS}`).then(r=>r.json()).then(j=>(j.products||[]).map(fromOff))));
-  if(st)jobs.push(fetch(`${OFF}/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=30&tagtype_0=stores&tag_contains_0=contains&tag_0=${encodeURIComponent(st)}&fields=${FIELDS}`).then(r=>r.json()).then(j=>(j.products||[]).map(x=>({...fromOff(x),storeHit:true}))).catch(()=>[]));
-  const all=(await Promise.all(jobs)).flat(),seen=new Set();
-  return all.filter(x=>x.kcal!=null&&!seen.has(x.code)&&seen.add(x.code));
+async function searchOff(q,st,page){
+  page=page||1;const S=st?STORES.find(x=>x[0]===st):null,J=u=>fetch(u).then(r=>{if(!r.ok)throw 0;return r.json()});
+  const sal=(qq,n)=>J(`https://search.openfoodfacts.org/search?q=${encodeURIComponent(qq)}&page_size=${n||100}&page=${page}&langs=de&fields=${FIELDS}`).then(j=>(j.hits||[]).map(fromOff));
+  const legacy=(extra,n)=>J(`${OFF}/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=${n||100}&page=${page}${extra}&sort_by=unique_scans_n&fields=${FIELDS}`).then(j=>(j.products||[]).map(fromOff));
+  const jobs=[sal(`${q} AND countries_tags:"en:germany"`).then(l=>l.map(x=>({...x,de:true}))).catch(()=>[]),sal(q).catch(()=>[]),
+    legacy("&tagtype_0=countries&tag_contains_0=contains&tag_0=germany").then(l=>l.map(x=>({...x,de:true}))).catch(()=>[])];
+  if(S){const br=S[1].filter(b=>!/[ &!'.-]/.test(b)).slice(0,6);
+    jobs.push(sal(`${q} AND (${br.map(b=>"brands:"+b).join(" OR ")})`,60).then(l=>l.map(x=>({...x,storeHit:true}))).catch(()=>[]));
+    jobs.push(legacy(`&tagtype_0=stores&tag_contains_0=contains&tag_0=${encodeURIComponent(st)}`,50).then(l=>l.map(x=>({...x,storeHit:true}))).catch(()=>[]));}
+  const res=await Promise.all(jobs),m=new Map();
+  res.flat().forEach(x=>{if(x.kcal==null||!x.code)return;const o=m.get(x.code);m.set(x.code,o?{...o,...x,de:o.de||x.de,storeHit:o.storeHit||x.storeHit}:x)});
+  return [...m.values()];
 }
+function shopOf(x){const S=STORES.find(s=>inStore(x,s[0]));return S?S[0]:""}
+const STOP=new Set(["von","vom","bei","beim","aus","der","die","das","den","dem","des","ein","eine","einen","mit","und","im","in","am","auf","zum","zur","für","fur","g","gramm","marke","laden","supermarkt"]);
+const norm=v=>lc(v).replace(/ä/g,"ae").replace(/ö/g,"oe").replace(/ü/g,"ue").replace(/ß/g,"ss");
+const STORE_ALIAS={lidel:"Lidl",lidll:"Lidl",aldis:"Aldi",edka:"Edeka",edecka:"Edeka",reve:"Rewe",kauflan:"Kaufland"};
+function parseQuery(q){
+  let st="",brandWord="";const out=[];
+  for(const w0 of lc(q).split(/[\s,]+/).filter(Boolean)){
+    if(STOP.has(w0))continue;
+    const S=STORES.find(x=>lc(x[0])===w0)||(STORE_ALIAS[w0]&&STORES.find(x=>x[0]===STORE_ALIAS[w0]));
+    if(S&&!st){st=S[0];continue}
+    const B=STORES.find(x=>x[1].includes(w0)&&w0.length>3);if(B&&!st){st=B[0];brandWord=w0}
+    out.push(w0);
+  }
+  return{core:out.join(" ")||lc(q),st,brandWord};
+}
+const wordHit=(text,w)=>{const t=norm(text),n=norm(w);if(t.includes(n))return true;const stem=n.replace(/(en|n|e|s)$/,"");return stem.length>=3&&t.includes(stem)};
 let results=[];
 function prodRow(x,i){
   const sub=[x.brand,x.qty,x.stores&&x.stores.split(",").slice(0,3).join(", ")].filter(Boolean).join(" · ")||(x.src||"");
@@ -497,21 +519,37 @@ function showRes(list,groups){
 $("res").onclick=e=>{const b=e.target.closest("button[data-i]");if(!b)return;const o=results[+b.dataset.i];
   if(dish){fill(o);msg("Gewicht eingeben und „+ Zum Gericht“ tippen.")}else{fill(o);msg("")}
   showRes([]);$("form").scrollIntoView({behavior:"smooth",block:"start"})};
-async function search(){
+let SQ=null;
+async function search(more){
   const q=$("q").value.trim();if(!q)return;$("q").blur();
-  if(/^\d{8,14}$/.test(q))return byCode(q);
-  const words=lc(q).split(/\s+/),hit=x=>words.every(w=>lc(x.name+" "+(x.stores||"")).includes(w));
-  const own=ownList().filter(hit).filter(x=>inStore(x,shop)),ff=shop?[]:FF.filter(hit),gen=shop?[]:BASIC.filter(hit).map(x=>({...x,title:x.name,brand:"",src:"Allgemein, lose Ware (Durchschnitt)"}));
-  showRes(own.concat(ff),[["Meine Produkte",own],["Fast-Food",ff]]);msg("Suche"+(shop?" bei "+shop:"")+" …");
-  try{
-    let off=await searchOff(q,shop),note="";
-    if(shop){const f=off.filter(x=>x.storeHit||inStore(x,shop));if(f.length)off=f;else note="Keine Treffer speziell für "+shop+". Hier alle Marken.";}
-    const tot=own.length+ff.length+off.length+gen.length;
-    showRes(own.concat(ff,off,gen),[["Meine Produkte",own],["Fast-Food",ff],[shop?"Bei "+shop:"Produkte mit Marke",off],["Allgemein (Durchschnitt)",gen]]);
-    msg(tot?(note||"Tippe auf dein Produkt. Die Marke steht unter dem Namen."):"Nichts gefunden. Scanne den Barcode oder leg das Produkt selbst an.",!tot);
-  }catch(e){msg("Datenbank nicht erreichbar. Bitte Internet prüfen.",true)}
+  if(!more&&/^\d{8,14}$/.test(q))return byCode(q);
+  if(!more||!SQ){const P=parseQuery(q),st=shop||P.st,words=P.core.split(/\s+/).filter(w=>w!==P.brandWord||!P.st);SQ={q,st,words,core:words.join(" ")||P.core,page:0,off:new Map()}}
+  const {st,words}=SQ;SQ.page++;
+  const hit=x=>words.every(w=>wordHit(x.name+" "+(x.kw||"")+" "+(x.brand||"")+" "+(x.stores||""),w));
+  const own=ownList().filter(x=>words.every(w=>wordHit(x.name+" "+(x.stores||""),w))).filter(x=>inStore(x,st)),ff=FF.filter(hit);
+  const gen=BASIC.filter(hit).map(x=>({...x,title:x.name,brand:"",src:"Allgemein, lose Ware (Durchschnitt)"}));
+  if(!more)showRes(own.concat(ff,gen),[["Meine Produkte",own],["Fast-Food",ff],["Allgemein (Durchschnitt)",gen]]);
+  msg(more?"Lade weitere Produkte …":"Suche"+(st?" bei "+st:" in allen Läden und Marken")+" …");
+  let got=[],fail=false;
+  try{got=await searchOff(SQ.core,st,SQ.page)}catch(e){fail=true}
+  const before=SQ.off.size;
+  got.filter(x=>words.some(w=>wordHit((x.title||"")+" "+(x.brand||""),w))||x.storeHit).forEach(x=>{if(!SQ.off.has(x.code))SQ.off.set(x.code,x)});
+  const added=SQ.off.size-before;
+  const rel=x=>(words.every(w=>wordHit(x.title||x.name,w))?4:words.some(w=>wordHit(x.title||x.name,w))?2:0)+(x.de?2:0)+(x.img?.3:0);
+  const off=[...SQ.off.values()].sort((a,b)=>rel(b)-rel(a));
+  const by={};off.forEach(x=>{const k=st&&(x.storeHit||inStore(x,st))?st:shopOf(x)||"";(by[k]=by[k]||[]).push(x)});
+  const order=(st?[st]:[]).concat(STORES.map(s=>s[0]).filter(n=>n!==st));
+  const grp=[["Meine Produkte",own],["Fast-Food",ff]];order.forEach(n=>{if(by[n])grp.push(["Bei "+n,by[n]])});
+  if(by[""])grp.push([order.some(n=>by[n])?"Weitere Marken":"Produkte mit Marke",by[""]]);grp.push(["Allgemein (Durchschnitt)",gen]);
+  showRes(grp.flatMap(g=>g[1]),grp);
+  const hs=[...$("res").querySelectorAll(".reshead")];if(hs.length>2){hs.forEach((h,k)=>h.id="rh"+k);$("res").insertAdjacentHTML("afterbegin",`<div class="mgrid" style="max-height:none;margin:4px 0 6px">${grp.filter(g=>g[1].length).map((g,k)=>`<button data-jump="rh${k}">${esc(g[0].replace(/^Bei /,""))} (${g[1].length})</button>`).join("")}</div>`)}
+  const tot=grp.reduce((n,g)=>n+g[1].length,0),nOff=off.length;
+  if(added>=20)$("res").insertAdjacentHTML("beforeend",`<button class="linkbtn" id="resMore" style="margin:10px auto;display:block">Mehr Produkte laden</button>`);
+  if(fail&&!tot)msg("Produktdatenbank nicht erreichbar. Bitte Internet prüfen.",true);
+  else msg(tot?(nOff?nOff+" Markenprodukte gefunden. ":"")+"Tippe auf dein Produkt. Der Laden steht darüber, die Marke darunter.":"Nichts gefunden. Scanne den Barcode oder leg das Produkt selbst an.",!tot);
 }
-$("qBtn").onclick=search;$("q").addEventListener("keydown",e=>{if(e.key==="Enter")search()});
+$("res").addEventListener("click",e=>{const jb=e.target.closest("[data-jump]");if(jb){e.stopPropagation();$(jb.dataset.jump).scrollIntoView({behavior:"smooth",block:"start"});return}if(e.target.id==="resMore"){e.stopPropagation();e.target.remove();search(true)}},true);
+$("qBtn").onclick=()=>search();$("q").addEventListener("keydown",e=>{if(e.key==="Enter")search()});
 $("formClose").onclick=()=>{resetForm();msg("")};
 
 /* ---------- Kamera-Scan ---------- */
@@ -862,15 +900,13 @@ $("strip").onclick=e=>{
 $("undoBtn").onclick=()=>{if(!lastAdd)return;entries=entries.filter(x=>x.id!==lastAdd);save();render();renderQuick();renderStrip();lastAdd=null;$("undo").hidden=true};
 window.addEventListener("track:view",e=>{if(e.detail==="diary")renderStrip()});
 
-$("day").value=today();resetForm();need();healthHash();renderQuick();setDish(dish,true);renderStrip();$("ver").textContent="Version 11.12.2026 a";
+$("day").value=today();resetForm();need();healthHash();renderQuick();setDish(dish,true);renderStrip();$("ver").textContent="Version 11.12.2026 b";
 }
 </script>
 <script src="body.js?v=1211f"></script>
 <script src="habits.js?v=1211f"></script>
 <script src="coach.js?v=1211f"></script>
 <script src="mood.js?v=1211f"></script>
-<script src="toilet.js?v=1211f"></script>
-<script src="crave.js?v=1211f"></script>
 <script src="health.js?v=1211f"></script>
 <script src="askclaude.js?v=1211f"></script>
 <script src="extras.js?v=1211f"></script>
