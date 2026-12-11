@@ -11,8 +11,8 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.json">
 <link href="fonts/fonts.css" rel="stylesheet">
-<script src="cloud-config.js?v=1211j"></script>
-<script src="cloud.js?v=1211j"></script>
+<script src="cloud-config.js?v=1211k"></script>
+<script src="cloud.js?v=1211k"></script>
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#f7f4f1,#16141a);--card:light-dark(#ffffff,#211e25);--ink:light-dark(#1f1b22,#eeeaec);
@@ -346,15 +346,22 @@ details{margin-top:12px;font-size:14px;color:var(--mute)}
     <p class="hint">Alle Werte findest du in der Health-App („Schritte“, „Aktive Energie“, „Gehen + Laufen (Distanz)“).</p>
     <div class="btns"><button id="actSave">Speichern</button></div>
     <div class="msg" id="actMsg"></div>
-    <details><summary>Automatisch aus Apple Health holen (Kurzbefehl)</summary>
-      <p>Eine Web-App darf Apple Health nicht direkt lesen. Mit der Kurzbefehle-App am iPhone geht es trotzdem mit einem Tipp:</p>
+    <details id="hkGuide"><summary>Apple Watch &amp; Apple Health gratis verbinden (Kurzbefehl)</summary>
+      <p>Eine Web-App darf Apple Health nicht direkt lesen. Mit der kostenlosen Kurzbefehle-App geht es trotzdem. Einmal einrichten (ca. 5 Minuten), danach reicht ein Tipp. Die Apple Watch speichert alles in Apple Health, deshalb kommen auch Training und Puls mit.</p>
       <ol>
-        <li>Kurzbefehle öffnen → „+“ → Aktion <b>„Gesundheitsproben suchen“</b>: Typ <b>Schritte</b>, Startdatum <b>heute</b>. Danach <b>„Statistiken berechnen“</b> → Summe, dann <b>„Zahl runden“</b>.</li>
-        <li>Dasselbe nochmal für <b>Aktive Energie</b> und für <b>Gehen + Laufen (Distanz)</b> (in km, auf 1 Nachkommastelle runden).</li>
-        <li>Aktion <b>„URL“</b>: <code>https://antonir27.github.io/track-app/#health?steps=</code><i>[gerundete Schritte]</i><code>&amp;kcal=</code><i>[gerundete Energie]</i><code>&amp;km=</code><i>[Distanz]</i></li>
-        <li>Aktion <b>„URLs öffnen“</b>. Fertig, der Kurzbefehl trägt die Werte von heute ein.</li>
+        <li>App <b>Kurzbefehle</b> öffnen → <b>„+“</b> → oben den Namen <b>Nuvio</b> geben.</li>
+        <li>Aktion <b>„Gesundheitsproben suchen“</b>: Typ <b>Schritte</b>, Filter <b>Startdatum ist heute</b>. Danach <b>„Statistiken berechnen“</b> → <b>Summe</b>.</li>
+        <li>Genauso für <b>Aktive Energie</b> (Summe), <b>Gehen + Laufen (Distanz)</b> (Summe, Einheit km) und <b>Trainingsminuten</b> (Summe).</li>
+        <li>Für den Puls: <b>Herzfrequenz</b> → <b>Durchschnitt</b>, und <b>Ruheherzfrequenz</b> → <b>Durchschnitt</b>. Jeweils <b>„Zahl runden“</b> dahinter.</li>
+        <li>Aktion <b>„Text“</b> und so ausfüllen (die Werte in Klammern sind die Ergebnisse von oben, über „Variable auswählen“ einsetzen):<br>
+          <code>steps=</code><i>[Schritte]</i><code>&amp;kcal=</code><i>[Energie]</i><code>&amp;km=</code><i>[Distanz]</i><code>&amp;ex=</code><i>[Trainingsminuten]</i><code>&amp;hr=</code><i>[Puls]</i><code>&amp;rest=</code><i>[Ruhepuls]</i></li>
+        <li>Aktion <b>„In Zwischenablage kopieren“</b>. Fertig.</li>
       </ol>
-      <p>Hinweis: Der Kurzbefehl öffnet die App in Safari. Wenn du die App vom Home-Bildschirm nutzt, hat sie auf dem iPhone einen eigenen Speicher, dann trägst du die Werte besser oben von Hand ein. Eine echte iPhone-App kann Apple Health später automatisch lesen.</p>
+      <p><b>So benutzt du ihn:</b> Kurzbefehl „Nuvio“ starten (z. B. über das Widget oder „Hey Siri, Nuvio“), dann Nuvio öffnen und auf der Startseite <b>„Aus Kurzbefehl einfügen“</b> tippen.</p>
+      <p><b>Tipp:</b> In Kurzbefehle unter <b>Automation</b> → „+“ → <b>Tageszeit</b> (z. B. 21 Uhr) → <b>Sofort ausführen</b> → Kurzbefehl „Nuvio“. Dann liegt jeden Abend alles bereit.</p>
+      <p class="hint">Wenn du Nuvio in Safari statt vom Home-Bildschirm nutzt, kannst du statt „In Zwischenablage kopieren“ auch <b>„URLs öffnen“</b> mit <code>https://antonir27.github.io/track-app/#health?</code><i>[Text]</i> nehmen. Mit Nuvio-Konto kommen die Werte dann auch in der Home-Bildschirm-App an.</p>
+      <div class="btns"><button class="pri" id="hkPaste">Aus Kurzbefehl einfügen</button></div>
+      <div class="msg" id="hkMsg"></div>
     </details>
   </details>
 </section>
@@ -366,10 +373,10 @@ details{margin-top:12px;font-size:14px;color:var(--mute)}
   <button data-v="need">Mein Bedarf</button>
 </nav>
 
-<script src="vendor/zxing-library.min.js?v=1211j"></script>
-<script src="fastfood.js?v=1211j"></script>
-<script src="meals.js?v=1211j"></script>
-<script src="foods.js?v=1211j"></script>
+<script src="vendor/zxing-library.min.js?v=1211k"></script>
+<script src="fastfood.js?v=1211k"></script>
+<script src="meals.js?v=1211k"></script>
+<script src="foods.js?v=1211k"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -801,12 +808,8 @@ function saveAct(d,steps,active,src,km){const all=store.get("track.activity",{})
 $("actSave").onclick=()=>{saveAct($("actDate").value||today(),num($("actSteps").value),num($("actKcal").value),"manuell",$("actKm").value);$("actMsg").textContent="Gespeichert."+(store.get("track.sportMode",false)?"":" Tipp: Häkchen oben setzen, damit der Sport zum Ziel zählt.")};
 function healthHash(){
   const h=location.hash;if(!h.startsWith("#health"))return;
-  const q=new URLSearchParams(h.split("?")[1]||""),clean=v=>num(String(v||"").split(",")[0].replace(/[.\s]/g,""));
-  const st=clean(q.get("steps")),kc=clean(q.get("kcal")),km=num(String(q.get("km")||"").replace(",","."));
-  history.replaceState(null,"",location.pathname+location.search);
-  if(!st&&!kc&&!km)return;
-  saveAct(today(),st,kc,"Apple Health",km);$("actDate").value=today();loadAct();view("need");
-  $("actMsg").textContent="Aus Apple Health übernommen: "+int(st)+" Schritte, "+int(kc)+" kcal verbrannt"+(km?", "+fmt(km)+" km":"")+".";view("diary");
+  const q=h.split("?")[1]||"";history.replaceState(null,"",location.pathname+location.search);
+  if(window.TrackHealthKit)TrackHealthKit.apply(q,"link")&&view("home");else window.__healthQ=q; // health-native.js übernimmt
 }
 window.addEventListener("hashchange",healthHash);
 window.addEventListener("track:activity",()=>{loadAct();showCur()});
@@ -921,22 +924,22 @@ $("strip").onclick=e=>{
 $("undoBtn").onclick=()=>{if(!lastAdd)return;entries=entries.filter(x=>x.id!==lastAdd);save();render();renderQuick();renderStrip();lastAdd=null;$("undo").hidden=true};
 window.addEventListener("track:view",e=>{if(e.detail==="diary")renderStrip()});
 
-$("day").value=today();resetForm();need();healthHash();renderQuick();setDish(dish,true);renderStrip();$("ver").textContent="Version 11.12.2026 d";
+$("day").value=today();resetForm();need();healthHash();renderQuick();setDish(dish,true);renderStrip();$("ver").textContent="Version 11.12.2026 e";
 }
 </script>
-<script src="body.js?v=1211j"></script>
-<script src="habits.js?v=1211j"></script>
-<script src="coach.js?v=1211j"></script>
-<script src="mood.js?v=1211j"></script>
-<script src="health.js?v=1211j"></script>
-<script src="sports.js?v=1211j"></script>
-<script src="workout.js?v=1211j"></script>
-<script src="askclaude.js?v=1211j"></script>
-<script src="extras.js?v=1211j"></script>
-<script src="game.js?v=1211j"></script>
-<script src="health-native.js?v=1211j"></script>
-<script src="home.js?v=1211j"></script>
-<script src="bewegung.js?v=1211j"></script>
-<script src="nav.js?v=1211j"></script>
+<script src="body.js?v=1211k"></script>
+<script src="habits.js?v=1211k"></script>
+<script src="coach.js?v=1211k"></script>
+<script src="mood.js?v=1211k"></script>
+<script src="health.js?v=1211k"></script>
+<script src="sports.js?v=1211k"></script>
+<script src="workout.js?v=1211k"></script>
+<script src="askclaude.js?v=1211k"></script>
+<script src="extras.js?v=1211k"></script>
+<script src="game.js?v=1211k"></script>
+<script src="health-native.js?v=1211k"></script>
+<script src="home.js?v=1211k"></script>
+<script src="bewegung.js?v=1211k"></script>
+<script src="nav.js?v=1211k"></script>
 </body>
 </html>
