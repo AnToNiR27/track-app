@@ -254,5 +254,10 @@ if(!obDone()){
   else if(NC()&&!NC().user){if(NC().maybeSignedIn())obLoading();else obLogin("login")}
   else obShow();
 }
-if("serviceWorker" in navigator&&location.protocol==="https:")window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+if("serviceWorker" in navigator&&location.protocol==="https:"){
+  // Neue Version automatisch holen: Service Worker ohne HTTP-Cache prüfen, beim Zurückkehren in die App aktualisieren, nach Wechsel einmal neu laden.
+  const had=!!navigator.serviceWorker.controller;let reloaded=false;
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!reloaded){reloaded=true;location.reload()}});
+  window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(reg=>{reg.update();document.addEventListener("visibilitychange",()=>{if(!document.hidden)reg.update().catch(()=>{})})}).catch(()=>{}));
+}
 })();
