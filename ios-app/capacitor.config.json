@@ -1,9 +1,9 @@
 {
   "appId": "io.github.antonir27.trackapp",
-  "appName": "Track App",
+  "appName": "Nuvio",
   "webDir": "www",
   "ios": {
     "contentInset": "never",
-    "backgroundColor": "#1f4d3a"
+    "backgroundColor": "#6b1530"
   }
 }

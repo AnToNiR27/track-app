@@ -1,7 +1,8 @@
-# Track App als iPhone-App (mit Apple Health)
+# Nuvio als iPhone-App (mit Apple Health und Apple Watch)
 
 Dieser Ordner macht aus der Web-App eine echte iPhone-App. Die App liest automatisch aus Apple Health:
-Schritte, aktive Kalorien, Strecke und Workouts (letzte 14 Tage, bei jedem Öffnen neu).
+Schritte, aktive Kalorien, Strecke, Trainingsminuten, Workouts und Puls (letzte 14 Tage, bei jedem Öffnen neu).
+Die Apple Watch speichert ihre Daten automatisch in Apple Health, deshalb kommen Watch-Trainings und Puls ohne Extra-App mit.
 
 Technik: [Capacitor 9](https://capacitorjs.com) (packt die Web-App in eine iPhone-App) und
 [@capgo/capacitor-health](https://capgo.app/docs/plugins/health/) (kostenloses Plugin für HealthKit).
@@ -19,7 +20,7 @@ Die Web-Dateien kommen unverändert aus dem Hauptordner. `health-native.js` übe
 
 1. Bei [developer.apple.com](https://developer.apple.com/programs/enroll/) anmelden (99 €/Jahr). Danach steht deine **Team ID** unter „Membership details“.
 2. In [App Store Connect](https://appstoreconnect.apple.com) unter „Benutzer und Zugriff“ → „Integrationen“ → „App Store Connect API“ einen Schlüssel mit Rolle **Admin** erstellen. Notieren: **Key ID**, **Issuer ID**, die **.p8-Datei** herunterladen (geht nur einmal).
-3. In App Store Connect unter „Apps“ → „+“ eine neue App anlegen: Plattform iOS, Name „Track App“ (oder frei), Sprache Deutsch, Bundle-ID **io.github.antonir27.trackapp** (falls sie nicht in der Liste steht: in developer.apple.com unter „Identifiers“ anlegen und dort **HealthKit** anhaken).
+3. In App Store Connect unter „Apps“ → „+“ eine neue App anlegen: Plattform iOS, Name „Nuvio“ (muss im App Store frei sein, sonst z. B. „Nuvio Fitness“), Sprache Deutsch, Bundle-ID **io.github.antonir27.trackapp** (falls sie nicht in der Liste steht: in developer.apple.com unter „Identifiers“ anlegen und dort **HealthKit** anhaken).
 4. Im GitHub-Repo unter Settings → Secrets and variables → Actions vier Secrets anlegen:
    `APPLE_TEAM_ID`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` (kompletter Text der .p8-Datei).
 5. Im Repo unter Actions → „iPhone-App“ → „Run workflow“ → Haken bei „testflight“ → starten. Nach ca. 15 Minuten ist die App in App Store Connect unter TestFlight.

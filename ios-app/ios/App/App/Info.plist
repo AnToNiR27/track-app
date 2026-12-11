@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>de</string>
 	<key>CFBundleDisplayName</key>
-        <string>Track App</string>
+        <string>Nuvio</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -21,9 +21,9 @@
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>NSHealthShareUsageDescription</key>
-	<string>Track App liest deine Schritte, aktiven Kalorien, Strecke und Workouts aus Apple Health, um deinen Kalorienbedarf und deinen Fortschritt zu berechnen. Die Daten bleiben auf deinem iPhone.</string>
+	<string>Nuvio liest Schritte, aktive Kalorien, Strecke, Trainingsminuten, Workouts und Puls aus Apple Health (auch von deiner Apple Watch), um deinen Kalorienbedarf und deinen Fortschritt zu berechnen. Die Daten bleiben auf deinem iPhone.</string>
 	<key>NSHealthUpdateUsageDescription</key>
-	<string>Track App schreibt keine Daten in Apple Health.</string>
+	<string>Nuvio schreibt keine Daten in Apple Health.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Die Kamera wird zum Scannen von Barcodes und für Fortschrittsfotos genutzt. Fotos bleiben auf deinem iPhone.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
