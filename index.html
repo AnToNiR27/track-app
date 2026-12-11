@@ -11,8 +11,8 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.json">
 <link href="fonts/fonts.css" rel="stylesheet">
-<script src="cloud-config.js?v=1211h"></script>
-<script src="cloud.js?v=1211h"></script>
+<script src="cloud-config.js?v=1211i"></script>
+<script src="cloud.js?v=1211i"></script>
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#f7f4f1,#16141a);--card:light-dark(#ffffff,#211e25);--ink:light-dark(#1f1b22,#eeeaec);
@@ -366,10 +366,10 @@ details{margin-top:12px;font-size:14px;color:var(--mute)}
   <button data-v="need">Mein Bedarf</button>
 </nav>
 
-<script src="vendor/zxing-library.min.js?v=1211h"></script>
-<script src="fastfood.js?v=1211h"></script>
-<script src="meals.js?v=1211h"></script>
-<script src="foods.js?v=1211h"></script>
+<script src="vendor/zxing-library.min.js?v=1211i"></script>
+<script src="fastfood.js?v=1211i"></script>
+<script src="meals.js?v=1211i"></script>
+<script src="foods.js?v=1211i"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -440,12 +440,13 @@ $("stores").innerHTML=["Alle"].concat(STORES.map(x=>x[0])).map((n,i)=>`<button d
 $("stores").onclick=e=>{const b=e.target.closest("button");if(!b)return;shop=b.dataset.s;$("stores").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));if($("q").value.trim())search()};
 $("npStore").innerHTML=['<option value="">–</option>'].concat(STORES.map(x=>`<option>${x[0]}</option>`),['<option>Anderer</option>']).join("");
 const lc=v=>String(v||"").toLowerCase();
-function inStore(o,st){if(!st)return true;const S=STORES.find(x=>x[0]===st);if(!S)return true;const t=lc(o.stores)+" | "+lc(o.brand);return S[1].some(k=>k.length<4?new RegExp("(^|[^a-z0-9äöü])"+k.replace(/[!.]/g,"\\$&")+"($|[^a-z0-9äöü])").test(t):t.includes(k))}
+function inStore(o,st){if(!st)return true;const S=STORES.find(x=>x[0]===st);if(!S)return true;const t=lc(o.stores)+" | "+lc(o.brand)+" | "+lc(o.brands);return S[1].some(k=>k.length<4?new RegExp("(^|[^a-z0-9äöü])"+k.replace(/[!.]/g,"\\$&")+"($|[^a-z0-9äöü])").test(t):t.includes(k))}
+function cleanBrand(b){b=String(b||"").trim().replace(/^[a-z]{2}:/,"");if(!b)return"";if(b===b.toLowerCase())b=b.replace(/-/g," ").replace(/(^|\s)\S/g,c=>c.toUpperCase());return b}
 function fromOff(p){
   const n=p.nutriments||{};let k=n["energy-kcal_100g"];if(k==null&&n.energy_100g!=null)k=n.energy_100g/4.184;
-  const brand=p.brands?String(p.brands).split(",")[0].trim():"",nm=(p.product_name_de||p.product_name||"").trim();
+  const BR=(Array.isArray(p.brands)?p.brands:String(p.brands||"").split(",")).map(cleanBrand).filter(Boolean),brand=BR.find(b=>!/^(lidl|aldi|rewe|edeka|netto|penny|kaufland)$/i.test(b))||BR[0]||"",nm=(p.product_name_de||p.product_name||"").trim();
   const img=String(p.image_front_small_url||"");
-  return{name:[nm||("Produkt "+p.code),brand].filter(Boolean).join(" · "),title:nm||("Produkt "+p.code),brand,stores:p.stores||"",qty:p.quantity||"",img:img.startsWith("https://")?img:"",
+  return{name:[nm||("Produkt "+p.code),brand].filter(Boolean).join(" · "),title:nm||("Produkt "+p.code),brand,brands:BR.join(", "),stores:Array.isArray(p.stores)?p.stores.join(", "):(p.stores||""),qty:p.quantity||"",img:img.startsWith("https://")?img:"",
     kcal:k,p:n.proteins_100g,c:n.carbohydrates_100g,f:n.fat_100g,serving:num(p.serving_quantity)||null,pack:num(p.product_quantity)||null,code:p.code,src:"Open Food Facts"};
 }
 let myProds=store.get("track.products",{});
@@ -478,17 +479,19 @@ async function byCode(code){
     }else openNew(code,"Dieses Produkt ist noch nicht in der Datenbank. Leg es einfach selbst an.");
   }catch(e){msg("Keine Verbindung zur Produktdatenbank. Bitte Internet prüfen.",true)}
 }
+const BRAND_ALIAS={wagner:"original-wagner",oetker:"dr-oetker","dr.oetker":"dr-oetker",ristorante:"dr-oetker",müller:"muller",mueller:"muller",ehrmann:"ehrmann",zott:"zott",danone:"danone",alpro:"alpro",haribo:"haribo",milka:"milka",ritter:"ritter-sport",kölln:"kolln",koelln:"kolln",knorr:"knorr",maggi:"maggi",iglo:"iglo",frosta:"frosta",barilla:"barilla",bonduelle:"bonduelle",nutella:"ferrero",ferrero:"ferrero",weihenstephan:"weihenstephan",landliebe:"landliebe",arla:"arla",exquisa:"exquisa",lorenz:"lorenz",funny:"funny-frisch",chio:"chio",bahlsen:"bahlsen",leibniz:"bahlsen",seitenbacher:"seitenbacher",harry:"harry",lieken:"lieken",golden:"golden-toast",rügenwalder:"rugenwalder-muhle",ruegenwalder:"rugenwalder-muhle",wiesenhof:"wiesenhof",herta:"herta",gutfried:"gutfried",bärenmarke:"barenmarke",pombär:"pombar",kinder:"kinder",coppenrath:"coppenrath-wiese",mondamin:"mondamin",kühne:"kuhne",hela:"hela",develey:"develey",heinz:"heinz",uncle:"uncle-ben-s","ben's":"uncle-ben-s",mars:"mars",snickers:"snickers",twix:"twix",oreo:"oreo",lindt:"lindt",corny:"corny","kellogg's":"kellogg-s",kelloggs:"kellogg-s",nestle:"nestle",nestlé:"nestle",berief:"berief",garden:"garden-gourmet",gourmet:"garden-gourmet",valess:"valess",esn:"esn",bebe:"bebe",oatly:"oatly",ja:"ja",milbona:"milbona",milsani:"milsani"};
 async function searchOff(q,st,page){
-  page=page||1;const S=st?STORES.find(x=>x[0]===st):null,J=u=>fetch(u).then(r=>{if(!r.ok)throw 0;return r.json()});
-  const sal=(qq,n)=>J(`https://search.openfoodfacts.org/search?q=${encodeURIComponent(qq)}&page_size=${n||100}&page=${page}&langs=de&fields=${FIELDS}`).then(j=>(j.hits||[]).map(fromOff));
-  const legacy=(extra,n)=>J(`${OFF}/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=${n||100}&page=${page}${extra}&sort_by=unique_scans_n&fields=${FIELDS}`).then(j=>(j.products||[]).map(fromOff));
-  const jobs=[sal(`${q} AND countries_tags:"en:germany"`).then(l=>l.map(x=>({...x,de:true}))).catch(()=>[]),sal(q).catch(()=>[]),
-    legacy("&tagtype_0=countries&tag_contains_0=contains&tag_0=germany").then(l=>l.map(x=>({...x,de:true}))).catch(()=>[])];
-  if(S){const br=S[1].filter(b=>!/[ &!'.-]/.test(b)).slice(0,6);
-    jobs.push(sal(`${q} AND (${br.map(b=>"brands:"+b).join(" OR ")})`,60).then(l=>l.map(x=>({...x,storeHit:true}))).catch(()=>[]));
-    jobs.push(legacy(`&tagtype_0=stores&tag_contains_0=contains&tag_0=${encodeURIComponent(st)}`,50).then(l=>l.map(x=>({...x,storeHit:true}))).catch(()=>[]));}
+  page=page||1;const S=st?STORES.find(x=>x[0]===st):null;
+  const sal=(qq,n)=>fetch(`https://search.openfoodfacts.org/search?q=${encodeURIComponent(qq)}&page_size=${n||100}&page=${page}&langs=de&fields=${FIELDS}`).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>(j.hits||[]).map(fromOff));
+  const DE="(code:40* OR code:41* OR code:42* OR code:43* OR code:440*)",bq=b=>`brands:"xx:${b}" OR brands:"xx:${b.charAt(0).toUpperCase()+b.slice(1)}"`;
+  const words=q.split(/\s+/).filter(Boolean),jobs=[sal(`${q} AND ${DE}`).then(l=>l.map(x=>({...x,de:true}))).catch(()=>[]),sal(q).catch(()=>[])];
+  if(S){const br=S[1].filter(b=>!/[ &!'.]/.test(b)).slice(0,8);
+    jobs.push(sal(`${q} AND (stores:"${st}" OR stores:"${lc(st)}" OR ${br.map(bq).join(" OR ")})`).then(l=>l.map(x=>({...x,storeHit:true}))).catch(()=>[]));}
+  if(words.length>1&&page===1)words.forEach(w=>{const rest=words.filter(x=>x!==w).join(" "),slug=BRAND_ALIAS[lc(w)]||lc(w);
+    if(w.length>2)jobs.push(sal(`${rest} AND (${bq(slug)})`,60).then(l=>l.map(x=>({...x,brandHit:true}))).catch(()=>[]))});
   const res=await Promise.all(jobs),m=new Map();
-  res.flat().forEach(x=>{if(x.kcal==null||!x.code)return;const o=m.get(x.code);m.set(x.code,o?{...o,...x,de:o.de||x.de,storeHit:o.storeHit||x.storeHit}:x)});
+  res.flat().forEach(x=>{if(x.kcal==null||!x.code||/^(please|produkt \d)/i.test(x.title||"")||x.kcal>950)return;const o=m.get(x.code);m.set(x.code,o?{...o,...x,de:o.de||x.de||/^4[0-3]|^440/.test(x.code),storeHit:o.storeHit||x.storeHit,brandHit:o.brandHit||x.brandHit}:{...x,de:x.de||/^4[0-3]|^440/.test(x.code)})});
+  if(res.every(r=>!r.length)&&!navigator.onLine)throw 0;
   return [...m.values()];
 }
 function shopOf(x){const S=STORES.find(s=>inStore(x,s[0]));return S?S[0]:""}
@@ -534,9 +537,9 @@ async function search(more){
   let got=[],fail=false;
   try{got=await searchOff(SQ.core,st,SQ.page)}catch(e){fail=true}
   const before=SQ.off.size;
-  got.filter(x=>words.some(w=>wordHit((x.title||"")+" "+(x.brand||""),w))||x.storeHit).forEach(x=>{if(!SQ.off.has(x.code))SQ.off.set(x.code,x)});
+  got.forEach(x=>{if(!SQ.off.has(x.code))SQ.off.set(x.code,x)});
   const added=SQ.off.size-before;
-  const rel=x=>(words.every(w=>wordHit(x.title||x.name,w))?4:words.some(w=>wordHit(x.title||x.name,w))?2:0)+(x.de?2:0)+(x.img?.3:0);
+  const rel=x=>(words.every(w=>wordHit((x.title||x.name)+" "+(x.brands||""),w))?4:words.some(w=>wordHit((x.title||x.name)+" "+(x.brands||""),w))?2:0)+(x.brandHit?3:0)+(x.de?2:0)+(x.img?.3:0);
   const off=[...SQ.off.values()].sort((a,b)=>rel(b)-rel(a));
   const by={};off.forEach(x=>{const k=st&&(x.storeHit||inStore(x,st))?st:shopOf(x)||"";(by[k]=by[k]||[]).push(x)});
   const order=(st?[st]:[]).concat(STORES.map(s=>s[0]).filter(n=>n!==st));
@@ -918,21 +921,21 @@ $("strip").onclick=e=>{
 $("undoBtn").onclick=()=>{if(!lastAdd)return;entries=entries.filter(x=>x.id!==lastAdd);save();render();renderQuick();renderStrip();lastAdd=null;$("undo").hidden=true};
 window.addEventListener("track:view",e=>{if(e.detail==="diary")renderStrip()});
 
-$("day").value=today();resetForm();need();healthHash();renderQuick();setDish(dish,true);renderStrip();$("ver").textContent="Version 11.12.2026 b";
+$("day").value=today();resetForm();need();healthHash();renderQuick();setDish(dish,true);renderStrip();$("ver").textContent="Version 11.12.2026 c";
 }
 </script>
-<script src="body.js?v=1211h"></script>
-<script src="habits.js?v=1211h"></script>
-<script src="coach.js?v=1211h"></script>
-<script src="mood.js?v=1211h"></script>
-<script src="health.js?v=1211h"></script>
-<script src="sports.js?v=1211h"></script>
-<script src="workout.js?v=1211h"></script>
-<script src="askclaude.js?v=1211h"></script>
-<script src="extras.js?v=1211h"></script>
-<script src="game.js?v=1211h"></script>
-<script src="health-native.js?v=1211h"></script>
-<script src="home.js?v=1211h"></script>
-<script src="nav.js?v=1211h"></script>
+<script src="body.js?v=1211i"></script>
+<script src="habits.js?v=1211i"></script>
+<script src="coach.js?v=1211i"></script>
+<script src="mood.js?v=1211i"></script>
+<script src="health.js?v=1211i"></script>
+<script src="sports.js?v=1211i"></script>
+<script src="workout.js?v=1211i"></script>
+<script src="askclaude.js?v=1211i"></script>
+<script src="extras.js?v=1211i"></script>
+<script src="game.js?v=1211i"></script>
+<script src="health-native.js?v=1211i"></script>
+<script src="home.js?v=1211i"></script>
+<script src="nav.js?v=1211i"></script>
 </body>
 </html>
