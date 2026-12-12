@@ -11,8 +11,8 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.json">
 <link href="fonts/fonts.css" rel="stylesheet">
-<script src="cloud-config.js?v=1211p"></script>
-<script src="cloud.js?v=1211p"></script>
+<script src="cloud-config.js?v=1212a"></script>
+<script src="cloud.js?v=1212a"></script>
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#f7f4f1,#16141a);--card:light-dark(#ffffff,#211e25);--ink:light-dark(#1f1b22,#eeeaec);
@@ -329,7 +329,7 @@ details{margin-top:12px;font-size:14px;color:var(--mute)}
     <div class="goals" id="goals"></div>
     <div class="row" id="paceRow"><div><label for="pace">Wie schnell?</label><select id="pace"><option value="0.25">0,25 kg pro Woche (sanft)</option><option value="0.4" selected>0,4 kg pro Woche (empfohlen)</option><option value="0.5">0,5 kg pro Woche</option><option value="0.75">0,75 kg pro Woche (sportlich)</option><option value="1">1 kg pro Woche (sehr schnell)</option></select><small class="hint" id="paceHint" style="display:block;margin-top:4px"></small></div></div>
     <details><summary>Wie wird gerechnet?</summary>
-      <p>Grundumsatz nach der Mifflin-St-Jeor-Formel (Studie von 1990, gilt in Vergleichsstudien als eine der genauesten Formeln). Mit Körperfett-Angabe nach Katch-McArdle, die die Muskelmasse berücksichtigt. Gesamtverbrauch = Grundumsatz × Aktivitätsfaktor. Eiweiß-Empfehlungen nach der International Society of Sports Nutrition (1,4–2,2 g pro kg). Fett ca. 25–30 % der Kalorien, der Rest Kohlenhydrate. 1 kg Körperfett ≈ 7.700 kcal. Das ist eine Schätzung; dein echter Verbrauch kann um ±10 % abweichen. Wiege dich regelmäßig und passe an.</p>
+      <p>Grundumsatz nach der Mifflin-St-Jeor-Formel (Studie von 1990, gilt in Vergleichsstudien als eine der genauesten Formeln). Mit Körperfett-Angabe rechnet die App zusätzlich nach Katch-McArdle (berücksichtigt die Muskelmasse) und nimmt den höheren der beiden Werte. Gesamtverbrauch = Grundumsatz × Aktivitätsfaktor. Eiweiß-Empfehlungen nach der International Society of Sports Nutrition (1,4–2,2 g pro kg). Fett ca. 25–30 % der Kalorien, der Rest Kohlenhydrate. 1 kg Körperfett ≈ 7.700 kcal. Das ist eine Schätzung; dein echter Verbrauch kann um ±10 % abweichen. Wiege dich regelmäßig und passe an.</p>
     </details>
   </div>
   <details class="card">
@@ -379,10 +379,10 @@ details{margin-top:12px;font-size:14px;color:var(--mute)}
   <button data-v="need">Mein Bedarf</button>
 </nav>
 
-<script src="vendor/zxing-library.min.js?v=1211p"></script>
-<script src="fastfood.js?v=1211p"></script>
-<script src="meals.js?v=1211p"></script>
-<script src="foods.js?v=1211p"></script>
+<script src="vendor/zxing-library.min.js?v=1212a"></script>
+<script src="fastfood.js?v=1212a"></script>
+<script src="meals.js?v=1212a"></script>
+<script src="foods.js?v=1212a"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -727,7 +727,8 @@ function need(){
   const sport=!!store.get("track.sportMode",false);$("pal").disabled=sport;
   const w=num(p.wgt),h=num(p.hgt),a=num(p.age),bf=num(p.bf),pal=sport?1.2:(num(p.pal)||1.2);
   if(!w||!h||!a){$("oK").textContent="–";ctx=null;return}
-  const bmr=bf>0&&bf<60?370+21.6*w*(1-bf/100):10*w+6.25*h-5*a+(p.sex==="w"?-161:5);
+  // Grundumsatz: Mifflin-St Jeor als Standard. Katch-McArdle (mit Körperfett) nur, wenn es mehr ergibt (z. B. bei viel Muskeln). Bei hohem Gewicht oder ungenauer Fettmessung liegt Katch-McArdle oft zu niedrig.
+  const bmrM=10*w+6.25*h-5*a+(p.sex==="w"?-161:5),bmrK=bf>0&&bf<60?370+21.6*w*(1-bf/100):0,bmr=Math.max(bmrM,bmrK);
   if(p.goal==="gain"&&num(p.pace)>.5){p.pace="0.4";$("pace").value="0.4";store.set("track.profile",p)}
   const CF=condFactor(p.cond||[]),tdee=bmr*pal*CF.f,G=GOALS.find(g=>g.id===p.goal),pc=num(p.pace)||.4;$("condNote").textContent=CF.t.join(" ")+(CF.f<1?" Zusammen: "+Math.round((1-CF.f)*100)+" % weniger Verbrauch eingerechnet.":"");
   {const showP=(p.goal==="lose"||p.goal==="gain")&&!(num(p.tw)&&num(p.wk)>0);$("paceRow").hidden=!showP;
@@ -942,22 +943,22 @@ $("strip").onclick=e=>{
 $("undoBtn").onclick=()=>{if(!lastAdd)return;entries=entries.filter(x=>x.id!==lastAdd);save();render();renderQuick();renderStrip();lastAdd=null;$("undo").hidden=true};
 window.addEventListener("track:view",e=>{if(e.detail==="diary")renderStrip()});
 
-$("day").value=today();resetForm();need();healthHash();renderQuick();setDish(dish,true);renderStrip();$("ver").textContent="Version 11.12.2026 j";
+$("day").value=today();resetForm();need();healthHash();renderQuick();setDish(dish,true);renderStrip();$("ver").textContent="Version 12.12.2026 a";
 }
 </script>
-<script src="body.js?v=1211p"></script>
-<script src="habits.js?v=1211p"></script>
-<script src="coach.js?v=1211p"></script>
-<script src="mood.js?v=1211p"></script>
-<script src="health.js?v=1211p"></script>
-<script src="sports.js?v=1211p"></script>
-<script src="workout.js?v=1211p"></script>
-<script src="askclaude.js?v=1211p"></script>
-<script src="extras.js?v=1211p"></script>
-<script src="game.js?v=1211p"></script>
-<script src="health-native.js?v=1211p"></script>
-<script src="home.js?v=1211p"></script>
-<script src="bewegung.js?v=1211p"></script>
-<script src="nav.js?v=1211p"></script>
+<script src="body.js?v=1212a"></script>
+<script src="habits.js?v=1212a"></script>
+<script src="coach.js?v=1212a"></script>
+<script src="mood.js?v=1212a"></script>
+<script src="health.js?v=1212a"></script>
+<script src="sports.js?v=1212a"></script>
+<script src="workout.js?v=1212a"></script>
+<script src="askclaude.js?v=1212a"></script>
+<script src="extras.js?v=1212a"></script>
+<script src="game.js?v=1212a"></script>
+<script src="health-native.js?v=1212a"></script>
+<script src="home.js?v=1212a"></script>
+<script src="bewegung.js?v=1212a"></script>
+<script src="nav.js?v=1212a"></script>
 </body>
 </html>
