@@ -217,7 +217,8 @@ main>section:not([hidden])>:nth-child(4){animation-delay:.12s}main>section:not([
 @media (prefers-reduced-motion:reduce){main>section:not([hidden])>*{animation:none!important}}
 
 /* Feinschliff */
-.tiles b{font-size:clamp(17px,5.2vw,22px)!important}
+.tiles b{font-size:clamp(15px,4.4vw,22px)!important;white-space:normal!important;line-height:1.15}
+#v-home .kv small{letter-spacing:.04em!important}
 .tiles div{overflow:hidden}
 .hl-tag.ok{color:#7fe0a6!important}.hl-tag.low,.hl-tag.high{color:#ffbf80!important}
 #cloudCard .danger{color:#ff7a66!important;border-color:rgba(255,90,70,.4)!important}
