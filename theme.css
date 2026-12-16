@@ -224,3 +224,49 @@ main>section:not([hidden])>:nth-child(4){animation-delay:.12s}main>section:not([
 #cloudCard .danger{color:#ff7a66!important;border-color:rgba(255,90,70,.4)!important}
 .msg.err{color:#ff7a66!important}
 #v-home .kv b,.kv span,.bstats b{color:var(--ink)!important}
+
+/* ---------- Feinschliff: nichts ragt raus, nichts überlappt (geprüft bei 360 und 390 px) ---------- */
+button{overflow-wrap:break-word}
+.card,.out{overflow-wrap:break-word}
+.card a,.card code,.hint{overflow-wrap:anywhere}
+.big,.out .big,#bNow,#oK{line-height:1.1!important;padding-bottom:2px}
+/* Kleine Kacheln: Beschriftung darf umbrechen, Zahl passt sich an */
+#v-home .kv div,#hMove .mvg div,.tiles div,#v-level .lv-stats div,.macros div{min-width:0;padding:10px 10px!important}
+#v-home .kv small,#hMove .mvg small{letter-spacing:.03em!important;line-height:1.25;white-space:nowrap}
+#hMove .mvg b{font-size:clamp(16px,4.8vw,20px)!important;white-space:normal!important;line-height:1.15}
+#hMove .mvg b span{white-space:nowrap}
+.tiles div{line-height:1.3}
+#hMove .mvg,.tiles,#v-home .kv{gap:6px!important}
+/* Schnell-Listen: Name links, Menge rechts, beides bleibt im Knopf */
+.res button{align-items:center}
+.res button span:first-child{flex:1 1 auto;min-width:0}
+.res button span:last-child{flex:0 1 auto;white-space:normal!important;text-align:right;font-size:13px;line-height:1.3;max-width:44%}
+#spCard .spres small{white-space:normal!important;text-align:right}
+/* Umschalter-Reihen mit vielen Knöpfen umbrechen statt rausragen */
+#sideTabs{flex-wrap:wrap}#sideTabs button{padding:0 10px!important}
+#spCard .spseg{flex-wrap:wrap}#spCard .spseg button{flex:1 1 auto;padding:0 8px}
+/* Sicherungen: Datum und Knopf untereinander, wenn es eng wird */
+#bkList .item{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;padding:8px 0;border-top:1px solid var(--edge)}
+#bkList .item button{min-height:38px;font-size:14px}
+/* Hinweise (z. B. BMI-Warnung) sauber als eigene Box */
+.warn{border-radius:14px!important;padding:10px 12px!important;line-height:1.45}
+.warn+.warn{margin-top:8px}
+#v-home .hd{flex-wrap:wrap;row-gap:2px}#v-home .hd span{white-space:nowrap}
+#wLit{width:84px!important;flex:none}
+.water label{white-space:nowrap}
+@media(max-width:430px){
+ .card{padding:16px}
+ .move .tiles,#hMove .mvg{grid-template-columns:1fr!important}
+ .move .tiles div,#hMove .mvg div{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px!important}
+ .tiles b,#hMove .mvg b{margin:0!important;font-size:18px!important;white-space:nowrap!important;text-align:right}
+ #v-home .kv div{padding:9px 9px!important}
+ #v-home .kv small{text-transform:none!important;letter-spacing:0!important;font-size:12px!important}
+ #v-home .kv small svg{display:none}
+ #v-home .mac{gap:10px!important}
+ #v-home .mac small b{white-space:normal!important;font-size:13.5px!important;line-height:1.3}
+ .daybar input{padding:8px 10px!important}
+}
+#mdAnalysis b{white-space:normal!important;overflow-wrap:anywhere}
+.warn.nv-stop{background:linear-gradient(180deg,rgba(255,59,48,.16),rgba(255,59,48,.06))!important;border:1px solid rgba(255,80,64,.55)!important;border-left:3px solid #ff3b30!important;box-shadow:0 10px 30px -16px rgba(255,59,48,.8)}
+.warn.nv-att{border-left:3px solid var(--or)!important}
+#mdAnalysis div>span[style*="display:block"]{font-family:var(--disp)!important;font-size:clamp(15px,4.4vw,18px)!important;overflow-wrap:anywhere}
