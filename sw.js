@@ -1,5 +1,5 @@
 // Nuvio – Service Worker: App offline nutzbar. Immer zuerst das Netz (neueste Version), sonst die gespeicherte Kopie.
-const C="nuvio-v2";
+const C="nuvio-v3";
 self.addEventListener("install",e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(["./","./index.html","./manifest.json","./icon-192.png"])).catch(()=>{}))});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener("fetch",e=>{
